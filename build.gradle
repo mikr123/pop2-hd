@@ -63,9 +63,8 @@ tasks.register('packageExe') {
     group = 'distribution'
     description = 'Builds pop2-hd.exe with its two tools and its own Java (jpackage; on Windows).'
     dependsOn installDist
-    inputs.dir layout.buildDirectory.dir('install/pop2-hd/lib')
-    inputs.dir 'packaging'
-    outputs.dir exeDir
+    // Always from scratch: once started, the program keeps the original's files in this folder.
+    outputs.upToDateWhen { false }
     def starter = objects.newInstance(ProgramStarter)
     doLast {
         delete exeDir
@@ -100,4 +99,13 @@ tasks.register('packageExe') {
             into new File(exeDir, 'pop2-hd')
         }
     }
+}
+
+tasks.register('packageZip', Zip) {
+    group = 'distribution'
+    description = 'Packs the Windows program into build/distributions/pop2-hd-VERSION-windows.zip.'
+    dependsOn 'packageExe'
+    from exeDir
+    archiveFileName = "pop2-hd-${version}-windows.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
 }

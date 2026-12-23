@@ -50,6 +50,14 @@ more complicated, the simpler solution wins.
 
 Design patterns only where they solve a problem that exists.
 
+## Releases
+
+1. Set `version` in `build.gradle` and push the commit.
+2. Publish a release on GitHub with the tag `v` + version, for example `v0.1.0`. The workflow `release.yml` then builds the
+   program on Windows and adds `pop2-hd-VERSION-windows.zip`, which contains its own Java.
+
+`gradlew packageZip` builds the same ZIP on your computer: `build/distributions`. It never contains files of the original.
+
 ## Checks
 
 These need the original's files in the folder `game`:
