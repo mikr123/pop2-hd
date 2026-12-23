@@ -1,0 +1,103 @@
+import javax.inject.Inject
+import org.gradle.process.ExecOperations
+
+// pop2-hd in Java 21 and JavaFX: game logic (pop2.logic), pictures (pop2.gfx), sound (pop2.sound), screens
+// (pop2.ui), window (pop2.fx), two-player game (pop2.net), installation of the original's files (pop2.install) and the
+// two tools GraphicsUpscaler (pop2.graphicstool) and SoundRemaster (pop2.soundtool).
+//
+//   gradlew run           starts the game from the project (folder game)
+//   gradlew packageExe    the Windows program with its own Java: build/exe/pop2-hd/pop2-hd.exe
+plugins {
+    id 'java'
+    id 'application'
+}
+
+version = '1.0.0'
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
+}
+
+repositories { mavenCentral() }
+
+// JavaFX from Maven Central for this computer's system; or from a folder with javafx.base.jar, javafx.graphics.jar and
+// javafx.controls.jar (version 21): -PjavafxDir=FOLDER
+def javafxDir = findProperty('javafxDir')
+def osName = System.getProperty('os.name').toLowerCase()
+def javafxSystem = osName.contains('win') ? 'win' : osName.contains('mac') ? 'mac' : 'linux'
+def javafxModules = ['base', 'graphics', 'controls']
+
+dependencies {
+    if (javafxDir) {
+        implementation files(javafxModules.collect { "$javafxDir/javafx.${it}.jar" })
+    } else {
+        javafxModules.each { implementation "org.openjfx:javafx-$it:21.0.5:$javafxSystem" }
+    }
+}
+
+application {
+    mainClass = 'pop2.fx.Launcher'
+    applicationName = 'pop2-hd'
+}
+
+run { args '--game-dir', file('game').path }
+startScripts { optsEnvironmentVar = 'POP2_OPTS' }
+jar { archiveFileName = 'pop2-hd.jar' }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+// -- the Windows program ------------------------------------------------------------------------------------------
+
+def exeDir = layout.buildDirectory.dir('exe').get().asFile
+def exeModules = ['java.desktop', 'jdk.management', 'jdk.unsupported']
+def consoleTools = [
+    GraphicsUpscaler: ['pop2.graphicstool.GraphicsUpscaler', 'Makes the hi-res graphics of pop2-hd'],
+    SoundRemaster   : ['pop2.soundtool.SoundRemaster', 'Makes the remastered sounds of pop2-hd'],
+]
+
+interface ProgramStarter {
+    @Inject
+    ExecOperations getExecOperations()
+}
+
+tasks.register('packageExe') {
+    group = 'distribution'
+    description = 'Builds pop2-hd.exe with its two tools and its own Java (jpackage; on Windows).'
+    dependsOn installDist
+    inputs.dir layout.buildDirectory.dir('install/pop2-hd/lib')
+    inputs.dir 'packaging'
+    outputs.dir exeDir
+    def starter = objects.newInstance(ProgramStarter)
+    doLast {
+        delete exeDir
+        def icon = file('packaging/pop2-hd.ico').path
+        def toolArguments = consoleTools.collectMany { name, tool ->
+            def settings = new File(temporaryDir, "${name}.properties")
+            settings.text = "main-class=${tool[0]}\ndescription=${tool[1]}\nwin-console=true\n" +
+                "icon=${icon.replace('\\', '/')}\n"
+            ['--add-launcher', "${name}=${settings.path}"]
+        }
+        // (-Pjpackage=PROGRAM: another jpackage than the one of the JDK 21)
+        def jdk = javaToolchains.launcherFor(java.toolchain).get().metadata.installationPath.asFile
+        def jpackage = findProperty('jpackage') ?: new File(jdk, 'bin/jpackage').path
+        starter.execOperations.exec {
+            commandLine([
+                jpackage, '--type', 'app-image',
+                '--name', 'pop2-hd',
+                '--app-version', version,
+                '--description', 'pop2-hd',
+                '--icon', icon,
+                '--input', layout.buildDirectory.dir('install/pop2-hd/lib').get().asFile.path,
+                '--main-jar', 'pop2-hd.jar',
+                '--main-class', 'pop2.fx.Launcher',
+                '--add-modules', exeModules.join(','),
+                '--dest', exeDir.path
+            ] + toolArguments)
+        }
+        new File(exeDir, 'pop2-hd').listFiles().each { it.setWritable(true) }
+        copy { // (README.txt, the licences; packaging/upscayl: the copy of Upscayl for GraphicsUpscaler, if there)
+            from('packaging') { exclude '*.ico' }
+            from('LICENSE.md') { rename { 'LICENSE.txt' } }
+            into new File(exeDir, 'pop2-hd')
+        }
+    }
+}

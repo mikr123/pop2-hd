@@ -1,0 +1,19 @@
+Third-party software in this folder
+===================================
+
+Java runtime (folder runtime)
+  OpenJDK 21, GPL version 2 with Classpath Exception. Licences: runtime\legal
+
+JavaFX 21 (app\javafx*.jar)
+  OpenJFX, GPL version 2 with Classpath Exception. https://openjfx.io
+
+Upscayl (folder upscayl, if present; used by GraphicsUpscaler.exe)
+  upscayl-bin (upscayl-ncnn), GNU AGPL version 3, https://github.com/upscayl
+  based on Real-ESRGAN, Copyright (c) 2021 Xintao Wang
+  The program is started as a separate process and is not changed.
+  The models have licences of their own. Check them, and the AGPL, before you
+  pass this folder on to others.
+
+Populous II is a game by Bullfrog Productions. This program contains none of its
+files. Pictures and sounds made by the tools are adaptations of the original: for
+your own use, not to be passed on.

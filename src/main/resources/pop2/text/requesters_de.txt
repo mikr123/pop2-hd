@@ -1,0 +1,262 @@
+# German requesters of the original, drawn in the signs below. Each requester starts with
+# "== name" (optionally "column=N" for another left column than the English one); every row is one text row. The
+# rows must keep the English rows' order of hotspots, fields and buttons (the program checks this).
+#   ╔ ╗ ╚ ╝ frame corners   ▀ ▄ top / bottom edge   ▌ ▐ left / right edge
+#   ┏ ━ ┓ [ ] ┗ ┅ ┛ a button (three rows)   @ value field   < > input field   ☐ check box   ◇ rule mark
+#   ○ mark   ↑ ↓ arrows   « ≈ » slider   ® trademark
+== help
+╔▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀╗
+▌                HILFE                 ▐
+▌                                      ▐
+▌                                      ▐
+▌                                      ▐
+▌                                      ▐
+▌                                      ▐
+▌                                      ▐
+▌                                      ▐
+▌                                      ▐
+▌                                      ▐
+▌                                      ▐
+▌                                      ▐
+▌                                      ▐
+▌                                      ▐
+▌                                      ▐
+▌                                      ▐
+▌                                      ▐
+▌               ┏━━━━━━┓               ▐
+▌               [  OK  ]               ▐
+▌               ┗┅┅┅┅┅┅┛               ▐
+╚▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄╝
+== opponent
+╔▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀╗
+▌                                      ▐
+▌ DEIN GEGNER IST @                    ▐
+▌              ╔▀▀▀▀▀▀╗                ▐
+▌              ▌      ▐                ▐
+▌              ▌      ▐                ▐
+▌              ▌      ▐                ▐
+▌              ▌      ▐                ▐
+▌              ▌      ▐                ▐
+▌              ▌      ▐                ▐
+▌              ▌      ▐                ▐
+▌              ▌      ▐                ▐
+▌              ╚▄▄▄▄▄▄╝                ▐
+▌ @                                    ▐
+▌ IST SOWOHL @                         ▐
+▌ ALS AUCH @                           ▐
+▌                                      ▐
+▌                                      ▐
+▌                                      ▐
+▌                                      ▐
+▌                                      ▐
+▌              ┏━━━━━━━━━┓             ▐
+▌              [  WEITER ]             ▐
+▌              ┗┅┅┅┅┅┅┅┅┅┛             ▐
+╚▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄╝
+== deity
+╔▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀╗
+▌ UNTER DEN GÖTTERN WIRST DU BEKANNT   ▐
+▌ SEIN ALS ? <                  >      ▐
+▌                                      ▐
+▌   [XX]  [XX]  [XX]         ╔▀▀▀▀▀▀╗  ▐
+▌   [XX]  [XX]  [XX]         ▌      ▐  ▐
+▌   [XX]  [XX]  [XX]        ↑▌      ▐↓ ▐
+▌   [XX]  [XX]  [XX]         ▌      ▐  ▐
+▌                           ↑▌      ▐↓ ▐
+▌   [XX]  [XX]  [XX]         ▌      ▐  ▐
+▌   [XX]  [XX]  [XX]        ↑▌      ▐↓ ▐
+▌   [XX]  [XX]  [XX]         ▌      ▐  ▐
+▌   [XX]  [XX]  [XX]         ▌      ▐  ▐
+▌                            ╚▄▄▄▄▄▄╝  ▐
+▌                                      ▐
+▌                                      ▐
+▌ ERFAHRUNG @                          ▐
+▌                                      ▐
+▌ KENNWORT  <                     >    ▐
+▌                                      ▐
+▌                                      ▐
+▌ ┏━━━━━━━┓   ┏━━━━━━━━┓   ┏━━━━━━━━━┓ ▐
+▌ [ LADEN ]   [ WEITER ]   [SPEICHERN] ▐
+▌ ┗┅┅┅┅┅┅┅┛   ┗┅┅┅┅┅┅┅┅┛   ┗┅┅┅┅┅┅┅┅┅┛ ▐
+╚▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄╝
+== result column=0
+╔▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀╗
+▌ LAND ERRUNGEN VON @                  ▐
+▌                                      ▐
+▌ IN @                                 ▐
+▌ DEINE GRÖSSTE BEVÖLKERUNG   @        ▐
+▌ GRÖSSTE DES GEGNERS         @        ▐
+▌ DEIN HÖCHSTES MANA          @        ▐
+▌ HÖCHSTES DES GEGNERS        @        ▐
+▌ VON DIR GEWONNENE KÄMPFE    @        ▐
+▌ VOM GEGNER GEWONNENE KÄMPFE @        ▐
+▌ DEIN ANFÜHRER STARB         @        ▐
+▌ ANFÜHRER DES GEGNERS STARB  @        ▐
+▌ VON DIR GEWIRKTE EFFEKTE    @        ▐
+▌ VOM GEGNER GEWIRKTE EFFEKTE @        ▐
+▌                                      ▐
+▌ GESAMTPUNKTZAHL @                    ▐
+▌                                      ▐
+▌               ┏━━━━━━┓               ▐
+▌               [  OK  ]               ▐
+▌               ┗┅┅┅┅┅┅┛               ▐
+╚▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄╝
+== battle
+╔▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀╗
+▌ KAMPF UM <          > NUMMER @       ▐
+▌ DIE LANDSCHAFT IST @                 ▐
+▌ MIT DIESEN EFFEKTEN: (KLICK = HILFE) ▐
+▌                                      ▐
+▌                                      ▐
+▌                                      ▐
+▌                                      ▐
+▌                                      ▐
+▌                                      ▐
+▌ ◇ HEBEN/SENKEN ÜBERALL AUF DER KARTE ▐
+▌ ◇ HEBEN/SENKEN ÜBERALL AUF MEERESHÖHE▐
+▌ ◇ KEIN HEBEN/SENKEN AUF FREMDEM LAND ▐
+▌ ◇ LAND KANN NICHT GEHOBEN WERDEN     ▐
+▌ ◇ LAND KANN NICHT GESENKT WERDEN     ▐
+▌ ◇ WASSER IST TÖDLICH                 ▐
+▌ ◇ PUNKTE DES GEGNERS NICHT AUF KARTE ▐
+▌ ◇ KEIN AUSSENDEN PER RECHTSKLICK     ▐
+▌ ◇ KATASTROPHEN NICHT AUF DER KARTE   ▐
+▌ ◇ SÜMPFE SIND FLACH                  ▐
+▌ ☐ GOTTHEIT DES GEGNERS: @            ▐
+▌ ┏━━━━━━━━━┓             ┏━━━━━━━━━━━┓▐
+▌ [  WEITER ]             [ ABBRECHEN ]▐
+▌ ┗┅┅┅┅┅┅┅┅┅┛             ┗┅┅┅┅┅┅┅┅┅┅┅┛▐
+╚▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄╝
+== about
+╔▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀╗
+▌                                    ▐
+▌          POPULOUS II®              ▐
+▌                                    ▐
+▌  ENTWORFEN, ERSCHAFFEN, ERDACHT    ▐
+▌  UND PROGRAMMIERT VON:             ▐
+▌  BULLFROG PRODUCTIONS LTD.         ▐
+▌                                    ▐
+▌  POPULOUS II PC PROGRAMMIERT VON:  ▐
+▌  BULLFROG CONVERSIONS.             ▐
+▌                                    ▐
+▌              ┏━━━━━━━┓             ▐
+▌              [KLASSE!]             ▐
+▌              ┗┅┅┅┅┅┅┅┛             ▐
+╚▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄╝
+== game column=0
+╔▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀╗
+▌              SPIEL-MENÜ              ▐
+▌                                      ▐
+▌ DU SPIELST EIN @                     ▐
+▌                                      ▐
+▌☐ ICH BIN @                           ▐
+▌☐ COMPUTERHILFE @                     ▐
+▌☐ @                                   ▐
+▌                                      ▐
+▌☐ SPIEL LADEN   ☐ SPIEL SPEICHERN     ▐
+▌☐ NEU BEGINNEN  ☐ SPIELWELT VERLASSEN ▐
+▌                                      ▐
+▌☐ SPIELOPTIONEN ○ KARTE MALEN         ▐
+▌                                      ▐
+▌☐ ÜBER POPULOUS ○ VOLLBILD            ▐
+▌                                      ▐
+▌               ┏━━━━━━┓               ▐
+▌               [  OK  ]               ▐
+▌               ┗┅┅┅┅┅┅┛               ▐
+╚▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄╝
+== options
+╔▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀╗
+▌            SPIELOPTIONEN             ▐
+▌                                      ▐
+▌ ☐ FÜR @                              ▐
+▌                                      ▐
+▌ ◇ HEBEN/SENKEN ÜBERALL AUF DER KARTE ▐
+▌ ◇ HEBEN/SENKEN ÜBERALL AUF MEERESHÖHE▐
+▌ ◇ KEIN HEBEN/SENKEN AUF FREMDEM LAND ▐
+▌ ◇ LAND KANN NICHT GEHOBEN WERDEN     ▐
+▌ ◇ LAND KANN NICHT GESENKT WERDEN     ▐
+▌ ◇ WASSER IST TÖDLICH                 ▐
+▌ ◇ PUNKTE DES GEGNERS NICHT AUF KARTE ▐
+▌ ◇ KEIN AUSSENDEN PER RECHTSKLICK     ▐
+▌ ◇ KATASTROPHEN NICHT AUF DER KARTE   ▐
+▌ ◇ SÜMPFE SIND FLACH                  ▐
+▌                SCHNELL    LANGSAM    ▐
+▌  COMPUTERTEMPO «≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈»    ▐
+▌  SPIELTEMPO    «≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈»    ▐
+▌                                      ▐
+▌  SPEZIAL-CODES <                 >   ▐
+▌                                      ▐
+▌              ┏━━━━━━┓                ▐
+▌              [  OK  ]                ▐
+▌              ┗┅┅┅┅┅┅┛                ▐
+╚▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄╝
+== message
+╔▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀╗
+▌                                    ▐
+▌ @                                  ▐
+▌ ZURÜCK ZU EINEM SPIELER            ▐
+▌                                    ▐
+▌              ┏━━━━━━┓              ▐
+▌              [  OK  ]              ▐
+▌              ┗┅┅┅┅┅┅┛              ▐
+╚▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄╝
+== files
+╔▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀╗
+▌       SPIEL @           ▐
+▌↑                        ▐
+▌┏━━━━━━━━━━━━━━━━━━━━━━━┓▐
+▌[@                      ]▐
+▌[@                      ]▐
+▌[@                      ]▐
+▌[@                      ]▐
+▌[@                      ]▐
+▌[@                      ]▐
+▌[@                      ]▐
+▌[@                      ]▐
+▌[@                      ]▐
+▌[@                      ]▐
+▌[@                      ]▐
+▌[@                      ]▐
+▌┗┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┛▐
+▌↓                        ▐
+▌                         ▐
+▌ DATEI  <             >  ▐
+▌                         ▐
+▌┏━━━━━━━━━┓   ┏━━━━━━━━━┓▐
+▌[@        ]   [ABBRECHEN]▐
+▌┗┅┅┅┅┅┅┅┅┅┛   ┗┅┅┅┅┅┅┅┅┅┛▐
+╚▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄╝
+== ok
+╔▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀╗
+▌                                    ▐
+▌@                                   ▐
+▌                                    ▐
+▌              ┏━━━━━━┓              ▐
+▌              [  OK  ]              ▐
+▌              ┗┅┅┅┅┅┅┛              ▐
+╚▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄╝
+== cancel
+╔▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀╗
+▌                                    ▐
+▌@                                   ▐
+▌                                    ▐
+▌             ┏━━━━━━━━━┓            ▐
+▌             [ABBRECHEN]            ▐
+▌             ┗┅┅┅┅┅┅┅┅┅┛            ▐
+╚▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄╝
+== paint
+▌○MANN BLAU ○MANN ROT ▐
+▌○BAUM      ○FELS     ▐
+▌MEIN MANA↑↓  SEINS↑↓ ▐
+▌↑GELÄNDE ☐NEUE KARTE ▐
+╚▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄╝
+== diskerr
+╔▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀╗
+▌                                    ▐
+▌ DATENTRÄGERFEHLER:                 ▐
+▌ @                                  ▐
+▌                                    ▐
+▌              ┏━━━━━━┓              ▐
+▌              [  OK  ]              ▐
+▌              ┗┅┅┅┅┅┅┛              ▐
+╚▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄╝

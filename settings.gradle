@@ -1,0 +1,2 @@
+// pop2-hd (needs a JDK 21)
+rootProject.name = 'pop2-hd'

@@ -1,0 +1,37 @@
+# Build
+.gradle/
+build/
+out/
+hs_err_pid*.log
+*.jfr
+
+# Editors
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+bin/
+
+# Files of the original game and everything made from them: never commit these
+/game/
+POP2.EXE
+INTRO.EXE
+DATA/
+SOUND/
+POPSAVE/
+*.GAM
+*.GOD
+highres/
+highres_sound/
+upscale_work/
+
+# Third-party program for GraphicsUpscaler
+/packaging/upscayl/
+
+# Written by the program
+model-exceptions.txt
+!src/main/resources/pop2/graphicstool/model-exceptions.txt
+SELFTEST.TXT
+pop2-hd_ERROR.txt

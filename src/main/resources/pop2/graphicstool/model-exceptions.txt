@@ -1,0 +1,30 @@
+# Other Upscayl models for single pictures (GraphicsUpscaler.exe)
+# One rule per line:  pattern = model
+#   pattern: a picture as in the folder highres, e.g. blocks_0_fertile/block_0015.png (* and ? allowed)
+#   model:   a name from the list of GraphicsUpscaler.exe --probe, e.g. high-fidelity-4x
+# All other pictures are made with the default model (--model, else digital-art-4x).
+# After a change the next start makes the pictures concerned again.
+
+# Dithered surfaces that "Digital Art" would make completely smooth
+blocks_0_fertile/block_0015.png = high-fidelity-4x
+blocks_0_fertile/block_0031.png = high-fidelity-4x
+blocks_1_winter/block_0015.png  = high-fidelity-4x
+blocks_1_winter/block_0031.png  = high-fidelity-4x
+blocks_2_barren/block_0015.png  = high-fidelity-4x
+blocks_2_barren/block_0031.png  = high-fidelity-4x
+blocks_2_barren/block_0063.png  = high-fidelity-4x
+blocks_3_sludge/block_0022.png  = high-fidelity-4x
+blocks_3_sludge/block_0080.png  = high-fidelity-4x
+sprites_0_fertile/spr_0075.png  = high-fidelity-4x
+sprites_1_winter/spr_0075.png   = high-fidelity-4x
+sprites_2_barren/spr_0075.png   = high-fidelity-4x
+sprites_3_sludge/spr_0075.png   = high-fidelity-4x
+
+# Farm land (block 47: deity 1, block 63: deity 2): "Digital Art" removes the dots that show the owner
+blocks_0_fertile/block_0047.png = high-fidelity-4x
+blocks_0_fertile/block_0063.png = high-fidelity-4x
+blocks_1_winter/block_0047.png  = high-fidelity-4x
+blocks_1_winter/block_0063.png  = high-fidelity-4x
+blocks_2_barren/block_0047.png  = high-fidelity-4x
+blocks_3_sludge/block_0047.png  = high-fidelity-4x
+blocks_3_sludge/block_0063.png  = high-fidelity-4x
