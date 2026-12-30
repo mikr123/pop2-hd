@@ -16,8 +16,7 @@ import java.util.Map;
  */
 public final class World {
 
-  private static final int N = 64;
-  private static final int MAX_H = 8;
+  private static final int MAX_HEIGHT = 8;
   private static final CellOffset[] EIGHT_NEIGHBOURS = {
     new CellOffset(0, -1),
     new CellOffset(1, -1),
@@ -47,9 +46,9 @@ public final class World {
   private final int[] shape;
 
   /**
-   * Corner heights (N + 1) x (N + 1), refreshed from the cells after changes.
+   * Corner heights (MAP_CELLS + 1) x (MAP_CELLS + 1), refreshed from the cells after changes.
    */
-  private final int[][] heights = new int[N + 1][N + 1];
+  private final int[][] heights = new int[Position.MAP_CELLS + 1][Position.MAP_CELLS + 1];
 
   /**
    * Rectangles of changed land since the overview map was last drawn.
@@ -64,7 +63,7 @@ public final class World {
   public World(GameState gameState, int[] shapeTable) {
     this.gameState = gameState;
     shape = shapeTable;
-    updateHeightsFromCells(0, 0, N, N);
+    updateHeightsFromCells(0, 0, Position.MAP_CELLS, Position.MAP_CELLS);
   }
 
   /**
@@ -89,44 +88,44 @@ public final class World {
   }
 
   public int getLevel(int x, int y) {
-    return cellAt(y * N + x).getLevel();
+    return cellAt(y * Position.MAP_CELLS + x).getLevel();
   }
 
   /**
    * Corner heights of the whole map from the cells.
    */
   void updateAllHeightsFromCells() {
-    updateHeightsFromCells(0, 0, N, N);
+    updateHeightsFromCells(0, 0, Position.MAP_CELLS, Position.MAP_CELLS);
   }
 
   /**
    * Corner heights from the cells (the cells are the truth); only the given box.
    */
   public void updateHeightsFromCells(int left, int top, int right, int bottom) {
-    for (int y = Math.max(0, top); y <= Math.min(N, bottom); y++) {
-      for (int x = Math.max(0, left); x <= Math.min(N, right); x++) {
+    for (int y = Math.max(0, top); y <= Math.min(Position.MAP_CELLS, bottom); y++) {
+      for (int x = Math.max(0, left); x <= Math.min(Position.MAP_CELLS, right); x++) {
         heights[y][x] = getPointHeight(x, y);
       }
     }
   }
 
   public int getPointHeight(int x, int y) {
-    if (x < 0 || y < 0 || x > N || y > N) {
+    if (x < 0 || y < 0 || x > Position.MAP_CELLS || y > Position.MAP_CELLS) {
       return -1;
     }
     int corner = TileShape.OWN_CORNER; // (the last points right and below belong to the last cells)
-    if (x == N && y == N) {
-      x = N - 1;
-      y = N - 1;
+    if (x == Position.MAP_CELLS && y == Position.MAP_CELLS) {
+      x = Position.MAP_CELLS - 1;
+      y = Position.MAP_CELLS - 1;
       corner = TileShape.OPPOSITE_CORNER;
-    } else if (x == N) {
-      x = N - 1;
+    } else if (x == Position.MAP_CELLS) {
+      x = Position.MAP_CELLS - 1;
       corner = TileShape.RIGHT_CORNER;
-    } else if (y == N) {
-      y = N - 1;
+    } else if (y == Position.MAP_CELLS) {
+      y = Position.MAP_CELLS - 1;
       corner = TileShape.LOWER_CORNER;
     }
-    final Cell mapCell = cellAt(y * N + x);
+    final Cell mapCell = cellAt(y * Position.MAP_CELLS + x);
     return mapCell.getLevel() + TileShape.getRaise(shape[mapCell.getTile()], corner);
   }
 
@@ -139,7 +138,7 @@ public final class World {
       countChangeCall();
     }
     final int height = getPointHeight(x, y);
-    if (height < 0 || height == MAX_H) {
+    if (height < 0 || height == MAX_HEIGHT) {
       return;
     }
     final int target = height + 1;
@@ -153,8 +152,8 @@ public final class World {
       final int cellX = x + cellCorner.dx();
       final int cellY = y + cellCorner.dy();
       final int corner = cellCorner.corner();
-      if (cellX >= 0 && cellX < N && cellY >= 0 && cellY < N) {
-        final Cell mapCell = cellAt(cellY * N + cellX);
+      if (cellX >= 0 && cellX < Position.MAP_CELLS && cellY >= 0 && cellY < Position.MAP_CELLS) {
+        final Cell mapCell = cellAt(cellY * Position.MAP_CELLS + cellX);
         int cellShape = shape[mapCell.getTile()];
         if (!TileShape.isRaised(cellShape, corner)) {
           cellShape += corner;
@@ -188,8 +187,8 @@ public final class World {
       final int cellX = x + cellCorner.dx();
       final int cellY = y + cellCorner.dy();
       final int corner = cellCorner.corner();
-      if (cellX >= 0 && cellX < N && cellY >= 0 && cellY < N) {
-        final Cell mapCell = cellAt(cellY * N + cellX);
+      if (cellX >= 0 && cellX < Position.MAP_CELLS && cellY >= 0 && cellY < Position.MAP_CELLS) {
+        final Cell mapCell = cellAt(cellY * Position.MAP_CELLS + cellX);
         int cellShape = shape[mapCell.getTile()];
         if (TileShape.isRaised(cellShape, corner)) {
           cellShape -= corner;
@@ -225,8 +224,8 @@ public final class World {
         // drawn on the overview map at once
         final int left = Math.max(0, minX - 1);
         final int top = Math.max(0, minY - 1);
-        final int right = Math.min(N - 1, maxX);
-        final int bottom = Math.min(N - 1, maxY);
+        final int right = Math.min(Position.MAP_CELLS - 1, maxX);
+        final int bottom = Math.min(Position.MAP_CELLS - 1, maxY);
         if (left <= right && top <= bottom && changedRects.size() < 1000) {
           changedRects.add(new LandRect(left, top, right, bottom));
         }
@@ -234,7 +233,7 @@ public final class World {
         for (int y = top; y <= bottom; y++) {
           for (int x = left; x <= right; x++) {
             if (landLog.size() < 2222) {
-              landLog.add(new LandNote(x, y, cellAt(y * N + x).getTile()));
+              landLog.add(new LandNote(x, y, cellAt(y * Position.MAP_CELLS + x).getTile()));
             }
           }
         }
@@ -281,7 +280,7 @@ public final class World {
    * Fixes.
    */
   boolean isLandBlocked(int x, int y, boolean up, int tile) {
-    if (x < 0 || x > N || y < 0 || y > N) {
+    if (x < 0 || x > Position.MAP_CELLS || y < 0 || y > Position.MAP_CELLS) {
       return false;
     }
     updateHeightsFromCells(x - 9, y - 9, x + 9, y + 9);
@@ -295,8 +294,8 @@ public final class World {
       final int pointY = point.y();
       for (int cellX = pointX - 1; cellX <= pointX; cellX++) {
         for (int cellY = pointY - 1; cellY <= pointY; cellY++) {
-          if (cellX >= 0 && cellX < N && cellY >= 0 && cellY < N) {
-            final Cell mapCell = cellAt(cellY * N + cellX);
+          if (cellX >= 0 && cellX < Position.MAP_CELLS && cellY >= 0 && cellY < Position.MAP_CELLS) {
+            final Cell mapCell = cellAt(cellY * Position.MAP_CELLS + cellX);
             if (tile != 0 && mapCell.getTile() == tile) {
               return true;
             }
@@ -315,7 +314,11 @@ public final class World {
         for (int dx = -1; dx <= 1; dx++) {
           final int neighbourX = pointX + dx;
           final int neighbourY = pointY + dy;
-          if ((dx != 0 || dy != 0) && neighbourX >= 0 && neighbourX <= N && neighbourY >= 0 && neighbourY <= N) {
+          if ((dx != 0 || dy != 0)
+              && neighbourX >= 0
+              && neighbourX <= Position.MAP_CELLS
+              && neighbourY >= 0
+              && neighbourY <= Position.MAP_CELLS) {
             final int neighbourHeight =
                 trialHeights.getOrDefault(neighbourX * 100 + neighbourY, heights[neighbourY][neighbourX]);
             if ((up ? pointHeight - neighbourHeight : neighbourHeight - pointHeight) > 1) {

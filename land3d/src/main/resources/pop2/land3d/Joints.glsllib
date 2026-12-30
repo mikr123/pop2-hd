@@ -1,0 +1,57 @@
+// Moves a point of a walker with its joints and puts it in its place. Three rows of numbers belong to each walker
+// (WalkerModels.add): place and heading; height, how far it leans over, how charred it is; the two rows of the joints'
+// picture it is between, and how near the second one is.
+#ifdef GL_ES
+precision highp float;
+precision highp sampler2D;
+#endif
+
+attribute mat4 inInstanceData;
+attribute vec3 inPosition;
+// up to four joints and how much each of them moves the point
+attribute vec4 inTexCoord2;
+attribute vec4 inTexCoord3;
+
+uniform sampler2D m_Joints;
+
+mat3x4 joint(float number, int row) {
+  int x = 3 * int(number + 0.5);
+  return mat3x4(texelFetch(m_Joints, ivec2(x, row), 0), texelFetch(m_Joints, ivec2(x + 1, row), 0),
+      texelFetch(m_Joints, ivec2(x + 2, row), 0));
+}
+
+mat3x4 pose(float number) {
+  int row = int(number + 0.5);
+  mat3x4 sum = joint(inTexCoord2.x, row) * inTexCoord3.x;
+  if (inTexCoord3.y > 0.0) {
+    sum += joint(inTexCoord2.y, row) * inTexCoord3.y;
+  }
+  if (inTexCoord3.z > 0.0) {
+    sum += joint(inTexCoord2.z, row) * inTexCoord3.z;
+  }
+  if (inTexCoord3.w > 0.0) {
+    sum += joint(inTexCoord2.w, row) * inTexCoord3.w;
+  }
+  return sum;
+}
+
+mat3x4 joints() {
+  vec4 rows = inInstanceData[2];
+  if (rows.z <= 0.0) {
+    return pose(rows.x);
+  }
+  return pose(rows.x) * (1.0 - rows.z) + pose(rows.y) * rows.z;
+}
+
+// Leans it over forwards and turns it to its heading.
+vec3 turned(vec3 p) {
+  float lean = inInstanceData[1].y;
+  p.yz = vec2(p.y * cos(lean) - p.z * sin(lean), p.z * cos(lean) + p.y * sin(lean));
+  float c = cos(inInstanceData[0].w);
+  float s = sin(inInstanceData[0].w);
+  return vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s);
+}
+
+vec3 standing(vec3 p) {
+  return turned(p) * inInstanceData[1].x + inInstanceData[0].xyz;
+}

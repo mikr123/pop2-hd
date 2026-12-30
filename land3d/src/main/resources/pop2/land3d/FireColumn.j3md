@@ -1,0 +1,17 @@
+MaterialDef FireColumn {
+  MaterialParameters {
+    Texture2D Noise -LINEAR
+    Boolean OnlyDepth
+  }
+  Technique {
+    VertexShader   GLSL300 GLSL150 : pop2/land3d/FireColumn.vert
+    FragmentShader GLSL300 GLSL150 : pop2/land3d/FireColumn.frag
+    WorldParameters {
+      WorldViewProjectionMatrix
+      Time
+    }
+    Defines {
+      ONLY_DEPTH : OnlyDepth
+    }
+  }
+}

@@ -7,6 +7,36 @@ Java runtime (folder runtime)
 JavaFX 21 (app\javafx*.jar)
   OpenJFX, GPL version 2 with Classpath Exception. https://openjfx.io
 
+jMonkeyEngine 3.10 (app\jme3-*.jar), the land in 3D
+  Copyright (c) 2009-2026 jMonkeyEngine. New BSD License, see below.
+  https://jmonkeyengine.org
+LWJGL 3 (app\lwjgl-*.jar)
+  Copyright (c) 2012-present Lightweight Java Game Library. BSD 3-Clause
+  License, see below. https://www.lwjgl.org
+  contains SDL 3 (zlib License, https://libsdl.org) and jemalloc (BSD 2-Clause
+  License, https://jemalloc.net)
+ANGLE (app\angle-natives-*.jar)
+  Copyright 2018 The ANGLE Project Authors. BSD 3-Clause License; its text is
+  also in the file, next to the libraries. https://angleproject.org
+lwjgl3-awt, drako, native-directories, native-common, image-webp-decoder
+  MIT License. The licence texts are in the files or at
+  https://github.com/LWJGLX/lwjgl3-awt and https://github.com/jMonkeyEngine
+Gson, Error Prone annotations (Google)
+  Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+stb-image
+  Unlicense (public domain)
+
+Quaternius: Universal Base Characters, Modular Character Outfits, Universal
+Animation Library (folder figures, if present; bodies, hair, parts of the
+clothes and movements of the walkers, heroes and creatures)
+  CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0
+  https://quaternius.com
+
+MakeHuman base mesh (folder figures, if present; bodies of some figures and
+of the award statues)
+  CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0
+  http://www.makehumancommunity.org
+
 Upscayl (folder upscayl, if present; used by GraphicsUpscaler.exe)
   upscayl-bin (upscayl-ncnn), GNU AGPL version 3, https://github.com/upscayl
   based on Real-ESRGAN, Copyright (c) 2021 Xintao Wang
@@ -17,3 +47,28 @@ Upscayl (folder upscayl, if present; used by GraphicsUpscaler.exe)
 Populous II is a game by Bullfrog Productions. This program contains none of its
 files. Pictures and sounds made by the tools are adaptations of the original: for
 your own use, not to be passed on.
+
+The BSD 3-Clause License (New BSD License)
+------------------------------------------
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+* Redistributions in binary form must reproduce the above copyright notice, this
+  list of conditions and the following disclaimer in the documentation and/or
+  other materials provided with the distribution.
+* Neither the name of the copyright holder nor the names of its contributors may
+  be used to endorse or promote products derived from this software without
+  specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

@@ -46,7 +46,7 @@ final class PaintPalette {
    * A click at a lo-res point of the palette as drawn last; false when it is not shown or the click misses it.
    */
   boolean click(int lowResX, int lowResY, int human) {
-    final Requester requester = screen.getPaintRequester();
+    final Requester requester = screen.getPaintPalette().getShown();
     if (!gameState.getProgress().isPaintMode() || requester == null) {
       return false;
     }
@@ -72,7 +72,7 @@ final class PaintPalette {
     } else if (hotspot == NEW_MAP) {
       game.queueCommand(human, Command.NEW_MAP, 0, 0);
     } else if (pop2.logic.Fixes.isActive(67)) {
-      screen.setMessage(screen.getScenario().click(hotspot));
+      screen.setMessage(screen.getPaintPalette().getScenario().click(hotspot));
     }
     return true;
   }

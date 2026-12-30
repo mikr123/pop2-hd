@@ -129,7 +129,7 @@ public final class Scaling {
         (long) Math.max(width, newWidth) * height,
         y -> {
           for (int x = 0; x < newWidth; x++) {
-            scaled[y * newWidth + x] = getMean(source, y * width + columns.firsts[x], 1, columns.shares[x]);
+            scaled[y * newWidth + x] = getMean(source, y * width + columns.firsts()[x], 1, columns.shares()[x]);
           }
         });
     return scaled;
@@ -143,7 +143,7 @@ public final class Scaling {
         Math.max(source.length, scaled.length),
         y -> {
           for (int x = 0; x < width; x++) {
-            scaled[y * width + x] = getMean(source, rows.firsts[y] * width + x, width, rows.shares[y]);
+            scaled[y * width + x] = getMean(source, rows.firsts()[y] * width + x, width, rows.shares()[y]);
           }
         });
     return scaled;

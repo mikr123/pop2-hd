@@ -1,0 +1,13 @@
+// The arches of a tidal wave. (TidalWaves.findCrest)
+
+// Where in its arch a place is: 0 in the middle, -1 and 1 where the lip plunges down to the foot between two arches.
+float findArch(float beside, float number, float time) {
+  float even = (beside + 0.55 * sin(0.8 * beside + number)) / 5.0 + 0.37 * number + 0.03 * time;
+  return 2.0 * fract(even) - 1.0;
+}
+
+// How far the lip has come down: its edge is a round arch.
+float findPlunge(float arch) {
+  float side = min(abs(arch) / 0.97, 1.0);
+  return (1.0 - sqrt(1.0 - 0.96 * side * side)) / 0.8;
+}

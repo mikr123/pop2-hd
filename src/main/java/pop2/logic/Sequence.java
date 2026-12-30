@@ -41,7 +41,7 @@ public final class Sequence {
    */
   static final int STARVING = 0x7F4;
 
-  static final int HERO_DEATH = 0x9D4;
+  public static final int HERO_DEATH = 0x9D4;
 
   /**
    * Converted at a baptismal font: a walker of deity 1, of the other deity.
@@ -50,9 +50,9 @@ public final class Sequence {
 
   static final int CONVERSION_2 = 0xC0C;
   static final int WAIT = 0xCCC;
-  static final int FIGHT_WON_1 = 0x1B60;
-  static final int FIGHT_WON_2 = 0x1D04;
-  static final int CORPSE = 0x1EA8;
+  public static final int FIGHT_WON_1 = 0x1B60;
+  public static final int FIGHT_WON_2 = 0x1D04;
+  public static final int CORPSE = 0x1EA8;
   static final int WHIRLPOOL_DEATH = 0x19A0;
 
   /**
@@ -80,19 +80,24 @@ public final class Sequence {
   static final int PLAGUE = 0xDDC;
 
   // -- scenery and walls
-  static final int BURNING_TREE = 0xF44;
-  static final int TREE_EMBERS = 0xAD8;
-  static final int TREE_ASH = 0xAE0;
+  /**
+   * The step of a tree's animation that shows it full-grown.
+   */
+  public static final int TREE_GROWN = 0x26C;
+
+  public static final int BURNING_TREE = 0xF44;
+  public static final int TREE_EMBERS = 0xAD8;
+  public static final int TREE_ASH = 0xAE0;
 
   /**
-   * City wall pieces: a tower, the two straight pieces, a gate on a road (two directions).
+   * City wall pieces: a tower, the straight pieces along the map's axes, a gate on a road (two directions).
    */
   static final int WALL_TOWER = 0x5BC;
 
-  static final int WALL_STRAIGHT_X = 0x5CC;
-  static final int WALL_STRAIGHT_Y = 0x5DC;
-  static final int WALL_GATE = 0xB44;
-  static final int WALL_GATE_CROSSWISE = 0xB54;
+  public static final int WALL_ALONG_Y = 0x5CC;
+  public static final int WALL_ALONG_X = 0x5DC;
+  public static final int WALL_GATE = 0xB44;
+  public static final int WALL_GATE_CROSSWISE = 0xB54;
 
   /**
    * A list of sequences of wall rubble, by the piece's subtype.
@@ -111,7 +116,7 @@ public final class Sequence {
   static final int WATER_SPLASH = 0x5EC;
 
   static final int FIRE_END = 0x660;
-  static final int WHIRLWIND_END = 0x6CC;
+  public static final int WHIRLWIND_END = 0x6CC;
   static final int CLOUD = 0x6E0;
 
   /**
@@ -120,7 +125,7 @@ public final class Sequence {
   static final int CLOUD_LOOP = 0x6F8;
 
   static final int CLOUD_FADE = 0x720;
-  static final int VOLCANO_BOMB = 0x81C;
+  public static final int VOLCANO_BOMB = 0x81C;
 
   /**
    * The four storm clouds (+ 0, 4, 8, 12).

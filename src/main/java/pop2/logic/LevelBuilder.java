@@ -124,7 +124,7 @@ public final class LevelBuilder {
     final World world = game.getWorld();
     gameState.getLevel().setSeed(gameState.getRandom().getState()); // (seed kept)
     gameState.getLandMap().clear();
-    world.updateHeightsFromCells(0, 0, 64, 64);
+    world.updateHeightsFromCells(0, 0, Position.MAP_CELLS, Position.MAP_CELLS);
     for (final int[] walk : walks) {
       final int randomX = nextRandom();
       final int startY = randomX % walk[0] + walk[1];
@@ -312,7 +312,7 @@ public final class LevelBuilder {
     placeForests();
     placeRockGroups();
     placeDeities(human);
-    game.getWorld().updateHeightsFromCells(0, 0, 64, 64);
+    game.getWorld().updateHeightsFromCells(0, 0, Position.MAP_CELLS, Position.MAP_CELLS);
     return record;
   }
 
@@ -331,6 +331,6 @@ public final class LevelBuilder {
     placeDeities(human);
     // (the strategy lists were built with the record, before the map existed --
     // one strategy's slot lies beyond the table and reads a map byte, still 0 then)
-    game.getWorld().updateHeightsFromCells(0, 0, 64, 64);
+    game.getWorld().updateHeightsFromCells(0, 0, Position.MAP_CELLS, Position.MAP_CELLS);
   }
 }

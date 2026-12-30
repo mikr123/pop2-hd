@@ -121,7 +121,7 @@ public final class JavaSoundOutput implements SoundControl.Output {
         for (final var iterator = voices.values().iterator(); iterator.hasNext(); ) {
           final Voice voice = iterator.next();
           for (int index = 0; index < BLOCK; index++) {
-            if (!voice.hasNext()) {
+            if (!voice.isContinuing()) {
               break;
             }
             sum[index] += voice.next() * mixVolume;
@@ -211,10 +211,10 @@ public final class JavaSoundOutput implements SoundControl.Output {
     }
     final SoundBank.Entry sound = bank.getSounds().get(number);
     final int count = (int) Math.rint(sound.getSeconds() * targetRate);
-    if ((int) wave.rate == targetRate) {
-      return java.util.Arrays.copyOf(wave.samples, count);
+    if ((int) wave.rate() == targetRate) {
+      return java.util.Arrays.copyOf(wave.samples(), count);
     }
-    return Resampler.resample(wave.samples, wave.rate, targetRate, count, isRepeating(sound));
+    return Resampler.resample(wave.samples(), wave.rate(), targetRate, count, isRepeating(sound));
   }
 
   /**
@@ -319,7 +319,7 @@ public final class JavaSoundOutput implements SoundControl.Output {
     /**
      * Is there a next sample? At the end the sound starts again while passes are left (one pass used).
      */
-    boolean hasNext() {
+    private boolean isContinuing() {
       if (position >= samples.length) {
         if (loopsLeft == 0 || samples.length == 0) {
           return false;
@@ -333,7 +333,7 @@ public final class JavaSoundOutput implements SoundControl.Output {
     }
 
     /**
-     * The next sample (after hasNext()).
+     * The next sample (after isContinuing()).
      */
     float next() {
       return samples[position++];

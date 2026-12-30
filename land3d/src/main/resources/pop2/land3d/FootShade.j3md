@@ -1,0 +1,11 @@
+MaterialDef FootShade {
+  MaterialParameters {
+  }
+  Technique {
+    VertexShader   GLSL300 GLSL150 : pop2/land3d/FootShade.vert
+    FragmentShader GLSL300 GLSL150 : pop2/land3d/FootShade.frag
+    WorldParameters {
+      WorldViewProjectionMatrix
+    }
+  }
+}

@@ -11,6 +11,7 @@ import pop2.logic.Deity;
 import pop2.logic.Game;
 import pop2.logic.GameSetup;
 import pop2.logic.LevelBuilder;
+import pop2.logic.Position;
 import pop2.logic.ScreenLayout;
 import pop2.logic.ScreenState;
 import pop2.net.NetSession;
@@ -27,10 +28,8 @@ final class AppBuilder {
   private static final int SAVED_GAME_SIZE = 45998;
 
   /**
-   * Cells of the map in each direction, and of the original's close-up.
+   * Cells of the original's close-up in each direction.
    */
-  private static final int MAP_CELLS = 64;
-
   private static final int CLOSE_UP_CELLS = 8;
 
   private final StartOptions options;
@@ -80,7 +79,7 @@ final class AppBuilder {
     final App app = new App(screen, options.isExtended(), menu);
     app.setSavePath(save != null ? save : getLevelPath());
     app.setLevelFromSave(save != null);
-    app.setDeveloperCells(Math.max(CLOSE_UP_CELLS, Math.min(MAP_CELLS, options.getViewSize())));
+    app.setDeveloperCells(Math.max(CLOSE_UP_CELLS, Math.min(Position.MAP_CELLS, options.getViewSize())));
     applySettings(app);
     loadHighRes(app);
     initSound(app);
@@ -88,6 +87,7 @@ final class AppBuilder {
     app.setWriteProblems(!headless);
     app.setLanguageEntry(!headless); // (DEUTSCH / ENGLISH in the game requester; the comparisons have none)
     app.setGpuAvailable(!headless); // (GPU ACCELERATED; the comparisons draw without it)
+    app.setLandEngine(headless || options.isGiven("--no-3d") ? null : LandLayer.startEngine());
     app.setDrawingInBands(!headless); // (without it on all cores of the processor)
     app.startSound();
     return app;
@@ -274,8 +274,8 @@ final class AppBuilder {
    */
   private static int getStartCorner(int view, int developerCells) {
     final int offset = (developerCells - CLOSE_UP_CELLS) / 2;
-    final int developerCorner = Math.max(0, Math.min(MAP_CELLS - developerCells, view - offset));
-    return Math.max(0, Math.min(MAP_CELLS - CLOSE_UP_CELLS, developerCorner + offset));
+    final int developerCorner = Math.max(0, Math.min(Position.MAP_CELLS - developerCells, view - offset));
+    return Math.max(0, Math.min(Position.MAP_CELLS - CLOSE_UP_CELLS, developerCorner + offset));
   }
 
   /**

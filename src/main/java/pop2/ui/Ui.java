@@ -29,7 +29,7 @@ public final class Ui {
    */
   private static final int BACKGROUND = 13;
 
-  static final int FIELD_BACKGROUND = 12;
+  private static final int FIELD_BACKGROUND = 12;
 
   /**
    * (part, sprite base, lo-res y) of the deity face: mouth, eyes, hair (hair on top).
@@ -62,6 +62,16 @@ public final class Ui {
 
   private boolean hiResOk = true;
 
+  /**
+   * The painted symbols are shown instead of the original's.
+   */
+  private boolean paintedSigns;
+
+  /**
+   * Where the requesters are noted instead of being drawn (null: they are drawn).
+   */
+  private MenuSheet sheet;
+
   Ui(Path gameDir, byte[] exe, int[] palette) {
     texts = new Texts(exe);
     final Path data = gameDir.resolve("DATA");
@@ -81,6 +91,17 @@ public final class Ui {
     cache.clear();
     elementBases.clear();
     title = null;
+  }
+
+  /**
+   * From now on the painted symbols are shown, if they are there.
+   */
+  void setPaintedSigns(boolean wanted) {
+    paintedSigns = wanted && highRes != null && PaintedSigns.isAvailable();
+  }
+
+  boolean isShowingPaintedSigns() {
+    return paintedSigns;
   }
 
   void setHighRes(HighRes value) {
@@ -110,8 +131,26 @@ public final class Ui {
     return false;
   }
 
-  int getColour(int number) {
-    return palette[number];
+  /**
+   * From now on requesters are noted there instead of being drawn (null: drawn).
+   */
+  void setSheet(MenuSheet value) {
+    sheet = value;
+  }
+
+  boolean isOnSheet() {
+    return sheet != null;
+  }
+
+  MenuSheet createSheet() {
+    return new MenuSheet(character -> getGlyph(Sign.glyphIndex(character)));
+  }
+
+  /**
+   * Under which a picture is kept; bank: a number for each kind of pictures.
+   */
+  private static long createKey(int bank, int number) {
+    return Bits.toDword(bank, number);
   }
 
   // -- pictures --------------------------------------------------------------------------------------------------
@@ -128,8 +167,8 @@ public final class Ui {
   /**
    * A glyph with the requester background transparent.
    */
-  Picture getGlyph(int glyph) {
-    final Picture cached = cache.get(1L << 32 | glyph);
+  private Picture getGlyph(int glyph) {
+    final Picture cached = cache.get(createKey(1, glyph));
     if (cached != null) {
       return cached;
     }
@@ -150,14 +189,14 @@ public final class Ui {
             return side == width && side == height ? built : Scaling.scaleSmoothly(built, side, side, width, height);
           });
     }
-    cache.put(1L << 32 | glyph, picture);
+    cache.put(createKey(1, glyph), picture);
     return picture;
   }
 
   /**
    * An EMSICONS picture (null: none).
    */
-  Picture getIcon(int number) {
+  private Picture getIcon(int number) {
     return getSprite(icons, 2, number);
   }
 
@@ -165,7 +204,34 @@ public final class Ui {
    * An EMSICON1 picture (the FULL SCREEN panel; null: none).
    */
   Picture getFullScreenIcon(int number) {
-    return getSprite(fullScreenIcons, 6, number);
+    final Picture icon = getSprite(fullScreenIcons, 6, number);
+    if (!paintedSigns || icon == null) {
+      return icon;
+    }
+    return cache.computeIfAbsent(
+        createKey(7, number),
+        unusedKey ->
+            highRes.registerReplacement(
+                new Picture(icon.getWidth(), icon.getHeight(), icon.getPixels().clone()),
+                PaintedSigns.findPanelPicture(number)));
+  }
+
+  /**
+   * The square EMSICON1 picture of an effect slot (null: none).
+   */
+  private Picture getSquareIcon(int slot) {
+    return slot % 6 < 5 ? getFullScreenIcon(6 + 5 * (slot / 6) + slot % 6) : null;
+  }
+
+  /**
+   * The symbol of an effect slot on a requester, 64 x 32.
+   */
+  void drawEffectIcon(Picture target, int slot, int x, int y) {
+    final Picture square = paintedSigns ? getSquareIcon(slot) : null;
+    final Picture icon = square != null ? square : getIcon(texts.getIconOfSlot(slot));
+    if (icon != null) {
+      drawPicture(target, icon, x + 32 - icon.getWidth() / 2, y);
+    }
   }
 
   /**
@@ -181,7 +247,7 @@ public final class Ui {
       return null;
     }
     return cache.computeIfAbsent(
-        (long) bankKey << 32 | number,
+        createKey(bankKey, number),
         unusedKey -> {
           final Formats.Indexed sprite = bank.get(number);
           final int height = bankKey == 3 ? sprite.height() / 2 * 2 : sprite.height();
@@ -219,7 +285,7 @@ public final class Ui {
    */
   Picture getElementPicture(int element, int experience) {
     return cache.computeIfAbsent(
-        4L << 32 | element << 8 | experience,
+        createKey(paintedSigns ? 8 : 4, 256 * element + experience),
         unusedKey -> {
           final byte[] lit = elements[element];
           final byte[] gauge = elements[6 + element].clone();
@@ -234,8 +300,8 @@ public final class Ui {
           }
           final Picture picture = createPicture(gauge, 64, 64, -1);
           if (highRes != null) {
-            final Picture litPicture = elementBases.computeIfAbsent(element, this::buildElementBase);
-            final Picture plainPicture = elementBases.computeIfAbsent(6 + element, this::buildElementBase);
+            final Picture litPicture = getElementBase(element);
+            final Picture plainPicture = getElementBase(6 + element);
             highRes.registerComposite(
                 picture,
                 (width, height) ->
@@ -248,6 +314,17 @@ public final class Ui {
   /**
    * Lit (0-5) and plain (6-11) element pictures with their hi-res versions.
    */
+  private Picture getElementBase(int number) {
+    if (paintedSigns) {
+      return elementBases.computeIfAbsent(
+          elements.length + number,
+          unusedKey ->
+              highRes.registerReplacement(
+                  createPicture(elements[number], 64, 64, -1), PaintedSigns.findElement(number % 6, number < 6)));
+    }
+    return elementBases.computeIfAbsent(number, this::buildElementBase);
+  }
+
   private Picture buildElementBase(int number) {
     return registerHiRes(
         createPicture(elements[number], 64, 64, -1),
@@ -261,14 +338,14 @@ public final class Ui {
   void drawFace(Picture target, int[] parts, int dx, int dy) {
     final Picture panel =
         cache.computeIfAbsent(
-            5L << 32,
+            createKey(5, 0),
             unusedKey ->
                 registerHiRes(createPicture(backdrop, 96, 128, -1), "screens/panel_backdrop_96x128.png", backdrop));
-    target.blit(panel, dx + BACKDROP_X, dy + BACKDROP_Y);
+    drawPicture(target, panel, dx + BACKDROP_X, dy + BACKDROP_Y);
     for (final int[] part : FACE_PARTS) {
       final Picture picture = getFace(part[1] + 1 + parts[part[0]] % 8);
       if (picture != null) {
-        target.blit(picture, dx + 2 * FACE_X, dy + 2 * part[2]);
+        drawPicture(target, picture, dx + 2 * FACE_X, dy + 2 * part[2]);
       }
     }
   }
@@ -282,7 +359,32 @@ public final class Ui {
 
   // -- text and requesters ---------------------------------------------------------------------------------------
 
-  void drawText(Picture target, int x, int y, String text) {
+  /**
+   * A picture on a requester.
+   */
+  void drawPicture(Picture target, Picture picture, int x, int y) {
+    if (sheet != null) {
+      sheet.addPicture(picture, x, y, false);
+    } else {
+      target.blit(picture, x, y);
+    }
+  }
+
+  /**
+   * The same, darkened with this colour.
+   */
+  void drawShadedPicture(Picture target, Picture picture, int x, int y, int shadeColour) {
+    if (sheet != null) {
+      sheet.addPicture(picture, x, y, true);
+      return;
+    }
+    target.blit(picture, x, y);
+    final Picture shade = new Picture(picture.getWidth(), picture.getHeight());
+    shade.fill(shadeColour);
+    target.blit(shade, x, y);
+  }
+
+  private void drawText(Picture target, int x, int y, String text) {
     final byte[] characters = toAsciiReplacing(text);
     for (int index = 0; index < characters.length; index++) {
       final int glyph = Sign.glyphIndex(Bits.unsignedByte(characters[index]));
@@ -297,6 +399,12 @@ public final class Ui {
    * at the column.
    */
   void drawTextBlock(Picture target, int column, int y, String text, int x0, int y0) {
+    if (sheet != null) {
+      final int left = x0 + Requester.CELL * column;
+      final ScreenArea area = new ScreenArea(left, y0 + y, OriginalScreen.WIDTH - 2 * left, Requester.CELL);
+      sheet.add(new MenuSheet.Note(area, text, false));
+      return;
+    }
     final String[] lines = text.split("\n", -1);
     for (int line = 0; line < lines.length; line++) {
       drawText(target, x0 + Requester.CELL * column, y0 + y + Requester.CELL * line, lines[line]);
@@ -351,6 +459,10 @@ public final class Ui {
   }
 
   void drawRequester(Picture target, Requester requester, Values values) {
+    if (sheet != null) {
+      sheet.addRequester(requester, values);
+      return;
+    }
     target.fill(
         palette[BACKGROUND],
         requester.getLeft(),
@@ -411,6 +523,46 @@ public final class Ui {
     }
   }
 
+  /**
+   * The text typed into an input field that shows something else until then.
+   */
+  void drawTypedInput(Picture target, Requester requester, Requester.GridSpan input, String text) {
+    if (sheet != null) {
+      sheet.addInput(requester, input, text, true);
+      return;
+    }
+    final int x = requester.getCellX(input.column() + 1);
+    final int y = requester.getCellY(input.row());
+    target.fill(palette[FIELD_BACKGROUND], x, y, Requester.CELL * (input.end() - input.column() - 1), Requester.CELL);
+    drawText(target, x, y, text);
+    target.drawHorizontalLine(palette[10], x + 16 * text.length(), x + 16 * text.length() + 13, y + 14, 2);
+  }
+
+  /**
+   * The knob of a slider that has this many steps between its ends.
+   */
+  void drawSliderKnob(Picture target, Requester requester, Requester.GridSpan slider, int step, int steps) {
+    if (sheet != null) {
+      sheet.addSlider(requester, slider, step / (steps - 1.0));
+      return;
+    }
+    target.blit(
+        getGlyph(Sign.glyphIndex(Sign.SLIDER_KNOB)),
+        requester.getCellX(slider.column() + 1 + step),
+        requester.getCellY(slider.row()));
+  }
+
+  /**
+   * Small text in a system font (the game's font has no small letters), wrapped into this many lines of a width.
+   */
+  void drawNote(Picture target, int x, int y, int width, int lines, String text, int colour) {
+    if (sheet != null) {
+      sheet.add(new MenuSheet.Note(new ScreenArea(x, y, width, SystemText.LINE_HEIGHT * lines), text, true));
+    } else {
+      SystemText.draw(target, x, y, width, lines, text, colour);
+    }
+  }
+
   private static boolean isX(byte[] signs, int column) {
     return 0 <= column && column < signs.length && signs[column] == 'X';
   }
@@ -430,12 +582,19 @@ public final class Ui {
   Requester drawHelp(Picture picture, int slot) {
     final Requester requester = getRequester("help");
     drawRequester(picture, requester, Ui.Values.NONE);
-    final Picture icon = getIcon(texts.getIconOfSlot(slot));
-    if (icon != null) {
-      picture.blit(icon, requester.getLeft() + 32, requester.getTop() + 64);
-    }
+    drawHelpIcon(picture, slot, requester);
     drawTextBlock(picture, 2, 128, texts.getHelp(slot), requester.getLeft(), requester.getTop());
     return requester;
+  }
+
+  private void drawHelpIcon(Picture picture, int slot, Requester requester) {
+    final Picture square = sheet != null && paintedSigns ? getSquareIcon(slot) : null;
+    if (square != null) { // (there is room for a larger one)
+      final ScreenArea area = new ScreenArea(requester.getLeft() + 32, requester.getTop() + 56, 64, 64);
+      sheet.add(new MenuSheet.Image(area, square, false));
+    } else {
+      drawEffectIcon(picture, slot, requester.getLeft() + 32, requester.getTop() + 64);
+    }
   }
 
   Texts getTexts() {

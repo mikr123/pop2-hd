@@ -14,7 +14,7 @@ public final class Resampler {
   private static final double ROLLOFF = 0.95;
 
   /**
-   * The windowed sinc at u = index / PHASES zero crossings, u from 0 to ZERO_CROSSINGS (one more entry for the
+   * The windowed sinc at index / PHASES zero crossings, from 0 to ZERO_CROSSINGS (one more entry for the
    * interpolation).
    */
   private static final float[] KERNEL = buildKernel();
@@ -26,13 +26,13 @@ public final class Resampler {
     final float[] table = new float[ZERO_CROSSINGS * PHASES + 2];
     final double norm = besselI0(BETA);
     for (int index = 0; index < table.length; index++) {
-      final double u = index / (double) PHASES;
-      if (u > ZERO_CROSSINGS) {
+      final double crossings = index / (double) PHASES;
+      if (crossings > ZERO_CROSSINGS) {
         table[index] = 0f;
         continue;
       }
-      final double sinc = u == 0 ? 1.0 : Math.sin(Math.PI * u) / (Math.PI * u);
-      final double ratio = u / ZERO_CROSSINGS;
+      final double sinc = crossings == 0 ? 1.0 : Math.sin(Math.PI * crossings) / (Math.PI * crossings);
+      final double ratio = crossings / ZERO_CROSSINGS;
       final double window = besselI0(BETA * Math.sqrt(Math.max(0.0, 1.0 - ratio * ratio))) / norm;
       table[index] = (float) (sinc * window);
     }
@@ -46,8 +46,8 @@ public final class Resampler {
     double sum = 1.0;
     double term = 1.0;
     final double quarter = x * x / 4.0;
-    for (int k = 1; k < 64; k++) {
-      term *= quarter / (k * (double) k);
+    for (int number = 1; number < 64; number++) {
+      term *= quarter / (number * (double) number);
       sum += term;
       if (term < sum * 1e-17) {
         break;

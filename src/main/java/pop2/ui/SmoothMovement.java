@@ -122,7 +122,8 @@ final class SmoothMovement {
       return null;
     }
     final Cell cell = gameState.getLandMap().getCell(y * Position.MAP_CELLS + x);
-    final int ground = ViewRender.getGroundOffset(screen.getGameData(), cell, place.fineX(), place.fineY());
+    final int ground =
+        ViewRender.getGroundOffset(screen.getPictures().getGameData(), cell, place.fineX(), place.fineY());
     return new LogicPoint(
         16 * (x - y) + Math.floorDiv(place.fineX() - place.fineY(), 16), 8 * (x + y) + ground - 8 * cell.getLevel());
   }

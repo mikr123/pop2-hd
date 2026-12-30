@@ -1,0 +1,7 @@
+uniform float m_Now;
+
+// A column of basalt comes out of the sea (BasaltColumns): how much deeper it still is. detail.x: when it was born.
+float stillBelow(vec3 detail) {
+  float left = 1.0 - clamp((m_Now - detail.x) / 0.7, 0.0, 1.0);
+  return 0.5 * left * left * left;
+}

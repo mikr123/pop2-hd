@@ -229,7 +229,7 @@ public final class Picture {
    * Has the other picture the same size and points (only pictures of at most mostPoints inner points are compared;
    * larger ones count as different)?
    */
-  boolean hasSamePoints(Picture other, int mostPoints) {
+  boolean isSamePicture(Picture other, int mostPoints) {
     return width == other.width
         && height == other.height
         && scale == other.scale
@@ -733,6 +733,15 @@ public final class Picture {
     final int[] changing = getPixels();
     noteChange();
     return changing;
+  }
+
+  /**
+   * The land of a close-up in 3D: noted for the graphics card, or drawn here at once as the original does.
+   */
+  public void drawLand(DrawCommand.Land land) {
+    if (!isNoted(DrawCommand.land(this, land))) {
+      land.drawHere().run();
+    }
   }
 
   /**

@@ -42,7 +42,11 @@ public final class DrawCommand {
     /**
      * The bloom's glow of the noted parts.
      */
-    GLOW
+    GLOW,
+    /**
+     * The land in 3D.
+     */
+    LAND
   }
 
   private final Kind kind;
@@ -60,6 +64,7 @@ public final class DrawCommand {
   private final boolean blend;
   private final int[][] corners;
   private final Glow glow;
+  private final Land land;
 
   /**
    * The source's version when noted (whether a later picture's note draws the same).
@@ -87,6 +92,12 @@ public final class DrawCommand {
   private record Glow(Object key, Supplier<GlowImage> image, Runnable drawHere) {
   }
 
+  /**
+   * The land in 3D: the scene, who draws it and how it is drawn here (as the original does).
+   */
+  public record Land(LandScene scene, LandEngine engine, Runnable drawHere) {
+  }
+
   private DrawCommand(
       Kind kind,
       Picture target,
@@ -96,7 +107,8 @@ public final class DrawCommand {
       int[] sourceArea,
       boolean blend,
       int[][] corners,
-      Glow glow) {
+      Glow glow,
+      Land land) {
     this.kind = kind;
     this.target = target;
     this.colour = colour;
@@ -112,17 +124,19 @@ public final class DrawCommand {
     this.blend = blend;
     this.corners = corners;
     this.glow = glow;
+    this.land = land;
     this.sourceVersion = source == null ? 0 : source.getVersion();
   }
 
   private static final int[] NONE = {0, 0, 0, 0};
 
   static DrawCommand fillAll(Picture target, int colour) {
-    return new DrawCommand(Kind.FILL_ALL, target, colour, NONE, null, NONE, false, null, null);
+    return new DrawCommand(Kind.FILL_ALL, target, colour, NONE, null, NONE, false, null, null, null);
   }
 
   static DrawCommand fill(Picture target, int colour, int x, int y, int width, int height) {
-    return new DrawCommand(Kind.FILL, target, colour, new int[] {x, y, width, height}, null, NONE, false, null, null);
+    return new DrawCommand(
+        Kind.FILL, target, colour, new int[] {x, y, width, height}, null, NONE, false, null, null, null);
   }
 
   static DrawCommand image(
@@ -144,18 +158,21 @@ public final class DrawCommand {
         new int[] {sourceX, sourceY, sourceWidth, sourceHeight},
         blend,
         null,
+        null,
         null);
   }
 
   static DrawCommand scaled(Picture target, Picture source, int x, int y, int width, int height) {
-    return new DrawCommand(Kind.SCALED, target, 0, new int[] {x, y, width, height}, source, NONE, true, null, null);
+    return new DrawCommand(
+        Kind.SCALED, target, 0, new int[] {x, y, width, height}, source, NONE, true, null, null, null);
   }
 
   /**
    * A horizontal line: from x (x1) to width (x2, included) at y, height = line width.
    */
   static DrawCommand line(Picture target, int colour, int x1, int x2, int y, int lineWidth) {
-    return new DrawCommand(Kind.LINE, target, colour, new int[] {x1, y, x2, lineWidth}, null, NONE, false, null, null);
+    return new DrawCommand(
+        Kind.LINE, target, colour, new int[] {x1, y, x2, lineWidth}, null, NONE, false, null, null, null);
   }
 
   /**
@@ -163,7 +180,7 @@ public final class DrawCommand {
    */
   static DrawCommand polygon(Picture target, int colour, int[][] corners, int lineWidth) {
     return new DrawCommand(
-        Kind.POLYGON, target, colour, new int[] {0, 0, 0, lineWidth}, null, NONE, false, corners, null);
+        Kind.POLYGON, target, colour, new int[] {0, 0, 0, lineWidth}, null, NONE, false, corners, null, null);
   }
 
   /**
@@ -171,7 +188,11 @@ public final class DrawCommand {
    * for the graphics card; drawHere, the glow drawn on the picture.
    */
   static DrawCommand glow(Picture target, Object key, Supplier<GlowImage> image, Runnable drawHere) {
-    return new DrawCommand(Kind.GLOW, target, 0, NONE, null, NONE, true, null, new Glow(key, image, drawHere));
+    return new DrawCommand(Kind.GLOW, target, 0, NONE, null, NONE, true, null, new Glow(key, image, drawHere), null);
+  }
+
+  static DrawCommand land(Picture target, Land land) {
+    return new DrawCommand(Kind.LAND, target, 0, NONE, null, NONE, true, null, null, land);
   }
 
   /**
@@ -191,6 +212,7 @@ public final class DrawCommand {
       case LINE -> target.drawLinePixels(colour, x, width, y, height);
       case POLYGON -> target.drawPolygonPixels(colour, corners, height);
       case GLOW -> glow.drawHere().run();
+      case LAND -> land.drawHere().run();
     }
   }
 
@@ -202,7 +224,7 @@ public final class DrawCommand {
     return switch (kind) {
       case FILL_ALL, FILL, LINE -> true;
       case IMAGE, SCALED -> !target.isSharingPixels(source);
-      case POLYGON, GLOW -> false;
+      case POLYGON, GLOW, LAND -> false;
     };
   }
 
@@ -230,7 +252,7 @@ public final class DrawCommand {
       case IMAGE -> target.drawRows(preparedPixels, source, preparedArea, blend, fromRow, toRow);
       case SCALED -> target.drawInnerRows(preparedScaled, x, y, fromRow, toRow);
       case LINE -> target.drawLineRows(colour, preparedArea, height, fromRow, toRow);
-      case POLYGON, GLOW -> throw new IllegalStateException("not drawn in bands: " + kind);
+      case POLYGON, GLOW, LAND -> throw new IllegalStateException("not drawn in bands: " + kind);
     }
   }
 
@@ -325,12 +347,18 @@ public final class DrawCommand {
     return glow.image().get();
   }
 
+  public Land getLand() {
+    return land;
+  }
+
   /**
    * Does the note draw the same as an earlier picture's note: the same kind on the same surface with the same values,
-   * the same source unchanged since (the glow: the same parts and strengths)?
+   * the same source unchanged since (the glow: the same parts and strengths)? The land in 3D never does: its water
+   * moves.
    */
   boolean isSameAs(DrawCommand earlier) {
-    return kind == earlier.kind
+    return kind != Kind.LAND
+        && kind == earlier.kind
         && target.isSharingPixels(earlier.target)
         && target.getScale() == earlier.target.getScale()
         && colour == earlier.colour
@@ -361,7 +389,7 @@ public final class DrawCommand {
     if (source.getVersion() != sourceVersion || earlier.source.getVersion() != earlier.sourceVersion) {
       return false;
     }
-    return source == earlier.source || source.hasSamePoints(earlier.source, MOST_POINTS_COMPARED);
+    return source == earlier.source || source.isSamePicture(earlier.source, MOST_POINTS_COMPARED);
   }
 
   /**

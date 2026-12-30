@@ -18,7 +18,7 @@ import pop2.logic.Bits;
  */
 final class SystemText {
 
-  private static final int LINE_HEIGHT = 12;
+  static final int LINE_HEIGHT = 12;
 
   private SystemText() {
   }

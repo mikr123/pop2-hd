@@ -1,0 +1,45 @@
+MaterialDef Model {
+  MaterialParameters {
+    Color SunLight
+    Color SkyLight
+    Float Clouds
+    Float Snow
+    Vector3 ToSun
+    Int StormCount
+    Vector4Array Storms
+    Vector4Array Flashes
+    Texture2D Noise -LINEAR
+    Boolean Bends
+    Int WindCount
+    Vector4Array Winds
+  }
+  Technique {
+    VertexShader   GLSL300 GLSL150 : pop2/land3d/Model.vert
+    FragmentShader GLSL300 GLSL150 : pop2/land3d/Model.frag
+    WorldParameters {
+      WorldViewProjectionMatrix
+      Time
+    }
+    Defines {
+      BENDS : Bends
+    }
+  }
+  Technique PreShadow {
+    VertexShader   GLSL300 GLSL150 : pop2/land3d/ModelShadow.vert
+    FragmentShader GLSL300 GLSL150 : pop2/land3d/ModelShadow.frag
+    WorldParameters {
+      WorldViewProjectionMatrix
+      Time
+    }
+    Defines {
+      BENDS : Bends
+    }
+    RenderState {
+      FaceCull Off
+      DepthTest On
+      DepthWrite On
+      PolyOffset 5 3
+      ColorWrite Off
+    }
+  }
+}

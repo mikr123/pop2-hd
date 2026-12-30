@@ -48,7 +48,8 @@ Folders and files
   POP2.EXE, DATA, SOUND     installed from the original
   POPSAVE                   saved games, your deity, settings (PROTO.CFG)
   highres, highres_sound    made by the two tools
-  app, runtime, upscayl     parts of this program
+  app, runtime, upscayl,
+  figures                   parts of this program
 
 If something goes wrong at the start, see pop2-hd_ERROR.txt in this folder.
 "pop2-hd.exe --selftest" checks everything and writes SELFTEST.TXT.

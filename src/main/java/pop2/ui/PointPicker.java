@@ -3,8 +3,8 @@ package pop2.ui;
 import static pop2.ui.PanelGeometry.FULL_PANEL_WIDTH;
 import static pop2.ui.PanelGeometry.LOW_RES_HEIGHT;
 
+import java.util.function.IntBinaryOperator;
 import pop2.logic.Position;
-import pop2.logic.World;
 
 /**
  * Finds the corner point of the land under the mouse, which a click raises, lowers or aims at. As the original
@@ -27,12 +27,12 @@ final class PointPicker {
    */
   private static final int COLUMN_WIDTH = 16;
 
-  private static final int ROW_STEP = 8;
+  /**
+   * Also the height of a level in the original.
+   */
+  static final int ROW_STEP = 8;
 
-  private final World world;
-
-  PointPicker(World world) {
-    this.world = world;
+  private PointPicker() {
   }
 
   /**
@@ -46,11 +46,19 @@ final class PointPicker {
   /**
    * (01BA:1DE9) The original's rule: the column of points c = (mx + 8 - (A - 16 S)) / 16, from its front point
    * backwards (x - 1, y - 1, 16 pixels higher each) the first point whose screen y (with its height, 01BA:3F85) lies
-   * above the mouse. size: S, the close-up's cells; columnAnchor, rowAnchor: A, B; start: the close-up's corner;
-   * panelLeft: none over the FULL SCREEN panel.
+   * above the mouse. raised: how many pixels the height of a point lifts it; size: S, the close-up's cells;
+   * columnAnchor, rowAnchor: A, B; start: the close-up's corner; panelLeft: none over the FULL SCREEN panel.
    */
-  PickedPoint pickColumn(
-      int mouseX, int mouseY, int size, int columnAnchor, int rowAnchor, int startX, int startY, boolean panelLeft) {
+  static PickedPoint pickColumn(
+      IntBinaryOperator raised,
+      int mouseX,
+      int mouseY,
+      int size,
+      int columnAnchor,
+      int rowAnchor,
+      int startX,
+      int startY,
+      boolean panelLeft) {
     final int halfX = Math.floorDiv(mouseX - columnAnchor, 2);
     final int dy = mouseY - (COLUMN_WIDTH * size + rowAnchor + 2);
     if (halfX + dy > 0 || dy > halfX) {
@@ -83,7 +91,7 @@ final class PointPicker {
     int pointY = startY + columnY;
     int y;
     while (true) {
-      y = pointScreenY - ROW_STEP * world.getPointHeight(pointX, pointY);
+      y = pointScreenY - raised.applyAsInt(pointX, pointY);
       if (y < mouseY) {
         break;
       }
@@ -106,8 +114,16 @@ final class PointPicker {
    * points d with lo-res x in [ax/2 + 16 + 16 d - 8, + 16), then from the front of the canvas backwards (x - 1, y - 1)
    * the first point whose y (ay/2 + 4 + 8 (i + j) - 8 height) lies above the mouse.
    */
-  PickedPoint pickBig(
-      int mouseX, int mouseY, int panelScale, int anchorX, int anchorY, int canvasHeight, int originX, int originY) {
+  static PickedPoint pickBig(
+      IntBinaryOperator raised,
+      int mouseX,
+      int mouseY,
+      int panelScale,
+      int anchorX,
+      int anchorY,
+      int canvasHeight,
+      int originX,
+      int originY) {
     if (mouseX <= FULL_PANEL_WIDTH * panelScale && mouseY < LOW_RES_HEIGHT * panelScale) { // land
       return null;
     }
@@ -121,7 +137,7 @@ final class PointPicker {
     while (sum > -Math.floorDiv(rows, ROW_STEP) - 20) {
       final int pointX = originX + Math.floorDiv(sum + column, 2);
       final int pointY = originY + Math.floorDiv(sum - column, 2);
-      final int y = rows + ROW_STEP * sum - ROW_STEP * world.getPointHeight(pointX, pointY);
+      final int y = rows + ROW_STEP * sum - raised.applyAsInt(pointX, pointY);
       if (y < mouseY) {
         if (!isOnMapPoints(pointX, pointY)) {
           return null;

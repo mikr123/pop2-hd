@@ -1,0 +1,12 @@
+MaterialDef Figure {
+  MaterialParameters {
+    Texture2D Pictures -LINEAR
+  }
+  Technique {
+    VertexShader   GLSL300 GLSL150 : pop2/land3d/Figure.vert
+    FragmentShader GLSL300 GLSL150 : pop2/land3d/Figure.frag
+    WorldParameters {
+      WorldViewProjectionMatrix
+    }
+  }
+}

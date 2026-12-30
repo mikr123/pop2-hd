@@ -1,0 +1,104 @@
+uniform sampler2D m_PathPlans;
+uniform vec4 m_PathEarth;
+uniform vec4 m_PathPaving;
+uniform vec4 m_RoadPaving;
+
+// Paths.CELLS, Paths.PLANS
+const float PLAN_CELLS = 4.0;
+const float PLAN_COUNT = 13.0;
+
+// The number of a cell from Paths.findCells.
+float getPlanNumber(vec2 cell) {
+  return floor(textureLod(m_Cells, (cell + 0.5) / CELLS, 0.0).b * 255.0 + 0.5);
+}
+
+// The path from the door of a settlement (x), how well it is paved (y) and the worn or paved ground around the house (z).
+vec3 getDoorPath(vec2 p, float medium, float fine, float ragged) {
+  vec2 cell = clamp(floor(p), 0.0, CELLS - 1.0);
+  float number = getPlanNumber(cell);
+  if (number < 0.5) {
+    return vec3(0.0);
+  }
+  float plan = floor((number - 1.0) / 16.0);
+  float square = number - 1.0 - 16.0 * plan;
+  vec2 corner = vec2(mod(square, PLAN_CELLS), floor(square / PLAN_CELLS));
+  vec2 part = p - cell;
+  vec2 inPlan = (corner + part) / PLAN_CELLS;
+  // (half a pixel away from the plans above and below)
+  inPlan.y = clamp(inPlan.y, 0.004, 0.996);
+  vec4 near = textureLod(m_PathPlans, vec2(inPlan.x, (plan + inPlan.y) / PLAN_COUNT), 0.0);
+  float path = smoothstep(0.42, 0.60, near.r + ragged * (1.0 - 0.5 * near.b));
+  path *= smoothstep(0.0, 0.45, near.a + 0.9 * (medium - 0.5) + 0.7 * (fine - 0.5) - 0.10);
+  float worn = smoothstep(0.36, 0.66, near.g + 1.5 * ragged * (1.0 - 0.6 * near.b));
+  // Where the next cell belongs to something else, the path ends before it.
+  if (part.x > 0.8 && getPlanNumber(cell + vec2(1.0, 0.0)) != number + 1.0) {
+    path *= 1.0 - smoothstep(0.82, 0.97, part.x + 0.1 * (fine - 0.5));
+  }
+  if (part.y > 0.8 && getPlanNumber(cell + vec2(0.0, 1.0)) != number + PLAN_CELLS) {
+    path *= 1.0 - smoothstep(0.82, 0.97, part.y + 0.1 * (fine - 0.5));
+  }
+  return vec3(path, near.b, worn);
+}
+
+uniform sampler2D m_Roads;
+
+// Half as wide are the roads that a deity builds, in cells.
+const float ROAD_WIDTH = 0.17;
+// Paths.REACH
+const float PATH_REACH = 0.25;
+
+// How much of a place is covered by a road.
+float getRoad(vec2 p, float ragged) {
+  vec2 cell = clamp(floor(p), 0.0, CELLS - 1.0);
+  vec2 road = textureLod(m_Roads, (cell + 0.5) / CELLS, 0.0).ra;
+  if (road.x == 0.0) {
+    return 0.0;
+  }
+  // (not quite straight)
+  vec2 way = p - cell - 0.5 + 0.14 * (vec2(noise(p * 0.9), noise(p * 0.9 + 40.0)) - 0.5);
+  float sides = floor(road.y * 255.0 + 0.5);
+  vec4 leads = mod(floor(sides / vec4(1.0, 2.0, 4.0, 8.0)), 2.0); // back, right, front, left
+  float aside;
+  if (dot(leads, vec4(1.0)) == 2.0 && leads.x != leads.z) { // a bend: a quarter of a circle around a corner of the cell
+    vec2 corner = vec2(leads.y - leads.w, leads.z - leads.x);
+    aside = abs(length(max(0.5 - way * corner, 0.0)) - 0.5);
+  } else {
+    aside = length(way);
+    aside = min(aside, mix(9.0, length(vec2(way.x, max(way.y, 0.0))), leads.x));
+    aside = min(aside, mix(9.0, length(vec2(way.y, min(way.x, 0.0))), leads.y));
+    aside = min(aside, mix(9.0, length(vec2(way.x, min(way.y, 0.0))), leads.z));
+    aside = min(aside, mix(9.0, length(vec2(way.y, max(way.x, 0.0))), leads.w));
+  }
+  float near = 0.5 - 0.5 * (aside - ROAD_WIDTH) / PATH_REACH - 0.6 * (1.0 - road.x);
+  return smoothstep(0.42, 0.62, near + 1.2 * ragged);
+}
+
+// The paths of the settlements, the worn earth or paved court around the houses and the roads (also in road): their
+// colour, and how much of the ground they cover.
+vec4 getPath(vec2 p, float medium, float fine, out float road) {
+  float ragged = 0.22 * (medium - 0.5) + 0.20 * (fine - 0.5);
+  vec3 door = getDoorPath(p, medium, fine, ragged);
+  float court = door.y * door.z;
+  road = getRoad(p, ragged);
+  float covered = max(max(0.88 * max(door.x, road), 0.72 * door.z), 0.92 * court);
+  if (covered <= 0.0) {
+    return vec4(0.0);
+  }
+  vec3 colour = m_PathEarth.rgb * (0.62 + 0.25 * medium + 0.50 * fine);
+  float paved = max(max(door.x * door.y, court), road);
+  if (paved > 0.0) {
+    vec3 slab = getBlock(p * 6.4 + 0.12 * fine, 0.62);
+    vec3 paving = m_PathPaving.rgb * (0.62 + 0.42 * slab.y + 0.30 * fine) * mix(vec3(1.0), vec3(1.06, 0.98, 0.88), slab.z);
+    // (the worse the paving, the more slabs are missing or sunk into the earth)
+    float there = smoothstep(0.0, 0.12, slab.z - 0.78 * (1.0 - paved));
+    colour = mix(colour * mix(1.0, 0.62, paved), paving, there * smoothstep(0.04, 0.13, slab.x));
+  }
+  if (road > 0.0) { // (bigger slabs, worn round at their edges)
+    vec3 slab = getBlock(p * 4.3 + 0.10 * fine, 0.60);
+    vec3 paving = m_RoadPaving.rgb * (0.66 + 0.46 * slab.y + 0.26 * fine) * mix(vec3(1.0), vec3(1.07, 0.98, 0.86), slab.z);
+    paving *= mix(0.68, 1.0, smoothstep(0.09, 0.30, slab.x));
+    vec3 joint = m_PathEarth.rgb * (0.20 + 0.20 * fine);
+    colour = mix(colour, mix(joint, paving, smoothstep(0.07, 0.13, slab.x)), road);
+  }
+  return vec4(colour, covered);
+}

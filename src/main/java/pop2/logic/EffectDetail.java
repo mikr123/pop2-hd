@@ -254,7 +254,7 @@ interface EffectDetail {
     private final Effect previousBolt;
 
     /**
-     * A random number for the shape; only the original uses it, so it is kept for the saved games.
+     * A random number for the shape.
      */
     private int shape;
 
@@ -270,6 +270,10 @@ interface EffectDetail {
 
     Effect getPreviousBolt() {
       return previousBolt;
+    }
+
+    int getShape() {
+      return shape;
     }
 
     void setShape(int value) {

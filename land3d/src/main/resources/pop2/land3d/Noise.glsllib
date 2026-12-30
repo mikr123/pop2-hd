@@ -1,0 +1,15 @@
+uniform sampler2D m_Noise;
+
+// NoiseTexture.VALUES
+const float NOISE_VALUES = 64.0;
+
+// A smooth random value, 0 to 1.
+float noise(vec2 p) {
+  return texture2D(m_Noise, p / NOISE_VALUES).r;
+}
+
+// Four layers of them.
+float layeredNoise(vec2 p) {
+  // (turned, so that the rows of random values do not run along the edges of the cells)
+  return texture2D(m_Noise, mat2(0.8, 0.6, -0.6, 0.8) * p / NOISE_VALUES).g;
+}

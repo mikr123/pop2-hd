@@ -1,0 +1,46 @@
+uniform vec4 m_SunLight;
+uniform vec4 m_SkyLight;
+uniform float m_Clouds;
+
+// Weather.MOST
+const int MOST_STORMS = 8;
+uniform int m_StormCount;
+// x, z, radius, darkness of the shadow below a storm cloud
+uniform vec4 m_Storms[MOST_STORMS];
+// place and strength of a stroke of lightning
+uniform vec4 m_Flashes[MOST_STORMS];
+
+// Clouds drifting over the land.
+float cloudShadow(vec2 p, float time) {
+  float cloud = layeredNoise(p * 0.075 + vec2(time * 0.012, time * 0.007));
+  return 1.0 - m_Clouds * smoothstep(0.50, 0.68, cloud);
+}
+
+// How much light the storm clouds leave.
+float stormShade(vec2 p) {
+  float left = 1.0;
+  for (int index = 0; index < MOST_STORMS; index++) {
+    if (index >= m_StormCount) {
+      break;
+    }
+    vec4 storm = m_Storms[index];
+    left *= 1.0 - storm.w * (1.0 - smoothstep(0.25, 1.0, distance(p, storm.xy) / max(storm.z, 0.01)));
+  }
+  return left;
+}
+
+vec3 flashLight(vec3 place, vec3 up) {
+  float sum = 0.0;
+  for (int index = 0; index < MOST_STORMS; index++) {
+    if (index >= m_StormCount) {
+      break;
+    }
+    vec4 flash = m_Flashes[index];
+    if (flash.w > 0.0) {
+      vec3 way = flash.xyz - place;
+      float square = dot(way, way);
+      sum += flash.w * (0.35 + 0.65 * max(dot(up, way) / sqrt(square + 0.01), 0.0)) / (0.6 + square);
+    }
+  }
+  return sum * vec3(1.25, 0.86, 0.42);
+}

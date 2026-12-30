@@ -3,7 +3,7 @@
 # rows must keep the English rows' order of hotspots, fields and buttons (the program checks this).
 #   ╔ ╗ ╚ ╝ frame corners   ▀ ▄ top / bottom edge   ▌ ▐ left / right edge
 #   ┏ ━ ┓ [ ] ┗ ┅ ┛ a button (three rows)   @ value field   < > input field   ☐ check box   ◇ rule mark
-#   ○ mark   ↑ ↓ arrows   « ≈ » slider   ® trademark
+#   ○ mark   ↑ ↓ arrows   « ≈ » slider
 == help
 ╔▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀╗
 ▌                HILFE                 ▐
@@ -127,17 +127,18 @@
 ▌ [  WEITER ]             [ ABBRECHEN ]▐
 ▌ ┗┅┅┅┅┅┅┅┅┅┛             ┗┅┅┅┅┅┅┅┅┅┅┅┛▐
 ╚▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄╝
+# (the program writes its own text into the empty rows: req.about...)
 == about
 ╔▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀╗
 ▌                                    ▐
-▌          POPULOUS II®              ▐
 ▌                                    ▐
-▌  ENTWORFEN, ERSCHAFFEN, ERDACHT    ▐
-▌  UND PROGRAMMIERT VON:             ▐
-▌  BULLFROG PRODUCTIONS LTD.         ▐
 ▌                                    ▐
-▌  POPULOUS II PC PROGRAMMIERT VON:  ▐
-▌  BULLFROG CONVERSIONS.             ▐
+▌                                    ▐
+▌                                    ▐
+▌                                    ▐
+▌                                    ▐
+▌                                    ▐
+▌                                    ▐
 ▌                                    ▐
 ▌              ┏━━━━━━━┓             ▐
 ▌              [KLASSE!]             ▐
@@ -158,7 +159,7 @@
 ▌                                      ▐
 ▌☐ SPIELOPTIONEN ○ KARTE MALEN         ▐
 ▌                                      ▐
-▌☐ ÜBER POPULOUS ○ VOLLBILD            ▐
+▌☐ ÜBER POP II   ○ VOLLBILD            ▐
 ▌                                      ▐
 ▌               ┏━━━━━━┓               ▐
 ▌               [  OK  ]               ▐

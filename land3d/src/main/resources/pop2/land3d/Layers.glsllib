@@ -1,0 +1,86 @@
+// The two layered looks (LayeredGround): calm colours, the edges show the shape of the land.
+uniform vec4 m_LowLand;
+uniform vec4 m_HighLand;
+uniform vec4 m_Beach;
+uniform vec4 m_LowSlope;
+uniform vec4 m_HighSlope;
+uniform float m_LayersPerLevel;
+
+// On top of a layer: how far the shape is above the middle of the layer, how many layers it rises per cell, how much it
+// belongs to a slope, how much this is turned away. On an edge: 0 at its foot, 1 at its top, then less than 0, 1 and 0.
+varying vec4 layer;
+
+bool isEdge() {
+  return layer.y < 0.0;
+}
+
+bool isOnePerLevel() {
+  return m_LayersPerLevel == 1.0;
+}
+
+// 0 or 1: neighbouring layers differ a little, as if cut from sheets.
+float getSheet(float height) {
+  return mod(floor(m_LayersPerLevel * height / m_LevelHeight + 0.5), 2.0);
+}
+
+// How much a point looks like a slope. Even a single level cell among steep ones looks level in its middle. (Calculated
+// here for one layer to a level, as between the corners of the triangles the border would look frayed.)
+float getSlanting() {
+  return isOnePerLevel() ? smoothstep(0.58, 0.70, layer.z) : layer.z;
+}
+
+vec3 getSlopeColour(float level, float highest) {
+  return mix(m_LowSlope.rgb, m_HighSlope.rgb, smoothstep(0.8, highest, level));
+}
+
+// Free land with several layers to a level; high: 0 at the coast, 1 in the mountains.
+vec3 getNarrowColour(float level, float high, float slanting) {
+  vec3 land = mix(m_LowLand.rgb, m_HighLand.rgb, 0.55 * high);
+  return mix(land, getSlopeColour(level, 2.8), slanting * mix(0.45, 1.0, high));
+}
+
+// Free land with one layer to a level: broad layers look like building land, so only what is level is bright.
+vec3 getBroadColour(float level, float high, float slanting) {
+  vec3 land = mix(m_LowLand.rgb, m_HighLand.rgb, 0.25 * high);
+  return mix(land, getSlopeColour(level, 4.2), slanting) * (1.0 - 0.09 * slanting * clamp(level - 2.0, 0.0, 5.0));
+}
+
+// Land; field: the colour of the farmland there, alpha 0 for none.
+vec3 getLayerColour(float height, vec4 field, float broad) {
+  float level = height / m_LevelHeight;
+  float high = smoothstep(1.2, 4.2, level);
+  float slanting = getSlanting();
+  vec3 colour = isOnePerLevel() ? getBroadColour(level, high, slanting) : getNarrowColour(level, high, slanting);
+  float contrast = isOnePerLevel() ? 0.12 : 0.07;
+  colour = mix(colour, field.rgb, field.a * (1.0 - slanting));
+  colour = mix(m_Beach.rgb, colour, smoothstep(0.42, 0.55, level));
+  return colour * (1.0 + contrast * slanting * (getSheet(height) - 0.5) + 0.10 * (broad - 0.5));
+}
+
+// Where the beach is one broad layer it is wet only along its lower edge.
+float getSpray() {
+  if (!isOnePerLevel()) {
+    return 1.0;
+  }
+  return isEdge() ? 0.4 : 0.4 - 0.4 * smoothstep(0.02, 0.12, (0.5 + layer.x) / max(layer.y, 0.02));
+}
+
+// The cut through the earth at the side of the board.
+vec3 getBoardColour(float height) {
+  return mix(m_LowSlope.rgb, m_Beach.rgb, 0.45) * mix(1.0, 0.78, getSheet(height));
+}
+
+// Dark below an edge, bright along the lip above it. The edges of a slope that is turned away cannot be seen: there both
+// are wider and stronger, if the layers have room for it.
+vec3 getEdgeShade() {
+  if (isEdge()) {
+    return vec3(0.92, 0.74, 0.62) * mix(0.62, 1.0, smoothstep(0.0, 0.7, layer.x));
+  }
+  float rise = max(layer.y, 0.02);
+  float toNextEdge = (0.5 - layer.x) / rise;
+  float toLip = (0.5 + layer.x) / rise;
+  float averted = isOnePerLevel() ? layer.w : 0.0;
+  float shade = mix(mix(0.58, 0.40, averted), 1.0, smoothstep(0.0, mix(0.10, 0.42, averted), toNextEdge));
+  float lip = mix(mix(1.22, 1.38, averted), 1.0, smoothstep(0.0, mix(0.045, 0.08, averted), toLip));
+  return vec3(shade * lip);
+}

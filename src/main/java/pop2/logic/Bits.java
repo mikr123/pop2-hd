@@ -60,13 +60,6 @@ public final class Bits {
   }
 
   /**
-   * The low 8 bits as an unsigned value 0..255.
-   */
-  public static long unsignedByte(long value) {
-    return value & 0xFF;
-  }
-
-  /**
    * The low 16 bits as an unsigned value 0..65535 (a word of the original, as it wraps around).
    */
   public static int unsignedWord(int value) {
@@ -78,13 +71,6 @@ public final class Bits {
    */
   public static long unsignedWord(long value) {
     return value & 0xFFFF;
-  }
-
-  /**
-   * The value as an unsigned 32-bit number (a double word of the original).
-   */
-  public static long unsigned32(int value) {
-    return value & 0xFFFFFFFFL;
   }
 
   /**

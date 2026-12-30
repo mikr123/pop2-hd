@@ -174,11 +174,12 @@ final class BattlePage {
   private List<BattleIcon> getBattleIcons() {
     final List<BattleIcon> icons = new ArrayList<>();
     final Player player = gameState.getPlayer(1);
+    final int top = ui.isShowingPaintedSigns() ? 64 : 60; // (the squares would touch the line of text above)
     for (int group = 0; group < 6; group++) {
       for (int effect = 0; effect < 5; effect++) {
         final int slot = 6 * group + effect;
         if (player.getAvailability(slot) != 0) {
-          icons.add(new BattleIcon(slot, 60 + 64 * group + 32 * effect, 60 + 16 * effect));
+          icons.add(new BattleIcon(slot, 60 + 64 * group + 32 * effect, top + 16 * effect));
         }
       }
     }
@@ -189,7 +190,11 @@ final class BattlePage {
     for (final BattleIcon icon : getBattleIcons()) {
       final double dx = x - icon.x() - 32;
       final double dy = y - icon.y() - 16;
-      if (Math.abs(dx) / 32 + Math.abs(dy) / 16 <= 1) {
+      final boolean isInside =
+          ui.isShowingPaintedSigns() // (these are squares)
+              ? Math.max(Math.abs(dx), Math.abs(dy)) <= 16
+              : Math.abs(dx) / 32 + Math.abs(dy) / 16 <= 1;
+      if (isInside) {
         return icon.slot();
       }
     }
@@ -214,19 +219,10 @@ final class BattlePage {
             .withChecks(false)
             .withMarks(marks));
     for (final BattleIcon icon : getBattleIcons()) {
-      final Picture iconPicture = ui.getIcon(ui.getTexts().getIconOfSlot(icon.slot()));
-      if (iconPicture != null) {
-        picture.blit(iconPicture, requester.getLeft() + icon.x(), requester.getTop() + icon.y());
-      }
+      ui.drawEffectIcon(picture, icon.slot(), requester.getLeft() + icon.x(), requester.getTop() + icon.y());
     }
     if (worldName != null) { // typing a world name
-      final Requester.GridSpan input = requester.getInputs().get(0);
-      final int x = requester.getCellX(input.column() + 1);
-      final int y = requester.getCellY(input.row());
-      picture.fill(ui.getColour(Ui.FIELD_BACKGROUND), x, y, 16 * (input.end() - input.column() - 1), 16);
-      ui.drawText(picture, x, y, worldName);
-      picture.drawHorizontalLine(
-          ui.getColour(10), x + 16 * worldName.length(), x + 16 * worldName.length() + 13, y + 14, 2);
+      ui.drawTypedInput(picture, requester, requester.getInputs().get(0), worldName);
     }
     Requester shown = requester;
     if (overlay != null) {

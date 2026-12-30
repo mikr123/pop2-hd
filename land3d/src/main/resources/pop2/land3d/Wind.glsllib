@@ -1,0 +1,18 @@
+// Winds.MOST
+const int MOST_WINDS = 4;
+uniform int m_WindCount;
+// direction (x, z), where it begins along this direction, strength
+uniform vec4 m_Winds[MOST_WINDS];
+
+// Direction and strength of the wind at a place.
+vec2 windAt(vec2 p) {
+  vec2 sum = vec2(0.0);
+  for (int index = 0; index < MOST_WINDS; index++) {
+    if (index >= m_WindCount) {
+      break;
+    }
+    vec4 wind = m_Winds[index];
+    sum += wind.xy * wind.w * smoothstep(-0.3, 1.2, dot(p, wind.xy) - wind.z);
+  }
+  return sum;
+}

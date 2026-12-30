@@ -107,13 +107,6 @@ public final class Game {
   }
 
   /**
-   * A random number (the call site `tag` is for verifications that feed logged values).
-   */
-  public int nextRandom(String tag) {
-    return random.applyAsInt(tag);
-  }
-
-  /**
    * The slot a command is billed as (command 126 lies beyond the command table).
    */
   private int getChargedSlot(Command command) {
@@ -291,7 +284,7 @@ public final class Game {
    * a divide error; here they simply count (bug list point 42).
    */
   public Result createLevelResult(int loser) {
-    final int human = gameState.getScreen().getHumanDeity() != 0 ? gameState.getScreen().getHumanDeity() : 1;
+    final int human = gameState.getScreen().getPlayedDeity();
     final Player humanPlayer = gameState.getPlayer(human == 2 ? 2 : 1);
     final Player foe = gameState.getPlayer(human == 2 ? 1 : 2);
     final long clock = gameState.getProgress().getTick();
@@ -381,8 +374,7 @@ public final class Game {
    */
   public CommandResult changeLand(int owner, Command command, int x, int y) {
     final int options = gameState.getLevel().getRules(owner);
-    final int tile =
-        GameRule.CANNOT_CHANGE_OPPONENTS_LAND.isIn(options) ? (owner == 1 ? Tile.FARMLAND_2 : Tile.FARMLAND_1) : 0;
+    final int tile = getBlockingTile(owner, options);
     boolean done = false;
     if (command == Command.RAISE) {
       if (GameRule.CANNOT_RAISE_LAND.isIn(options)) {
@@ -394,18 +386,7 @@ public final class Game {
         done = changed != 0;
       }
     } else {
-      Figure house = null;
-      if (!GameRule.NO_SPROG_WITH_RIGHT_BUTTON.isIn(options) && x < 64 && y < 64) {
-        final int cell = y * 64 + x;
-        GameObject other = objectSimulation.getObjects().getFirstInCell(cell);
-        for (int visited = 0; other.isExisting() && visited < 400; visited++) {
-          if (other instanceof Figure figure && figure.isKind(ObjectKind.SETTLEMENT) && figure.getOwner() == owner) {
-            house = figure;
-            break;
-          }
-          other = other.getNextInCell();
-        }
-      }
+      final Figure house = findAddressedHouse(owner, options, x, y);
       if (house != null) {
         house.addFlag(ObjectFlag.WALKER_REQUESTED); // send people out
         done = true;
@@ -428,6 +409,46 @@ public final class Game {
     final long mana = player.getMana();
     player.setMana(Math.max(mana - amount, 0));
     return new CommandResult(done, amount);
+  }
+
+  /**
+   * Would changeLand move the corner (x, y)? Unlike a refused change the question costs nothing, and no house sends
+   * people out.
+   */
+  public boolean isLandChangeable(int owner, Command command, int x, int y) {
+    final int options = gameState.getLevel().getRules(owner);
+    final boolean up = command == Command.RAISE;
+    final GameRule forbidding = up ? GameRule.CANNOT_RAISE_LAND : GameRule.CANNOT_LOWER_LAND;
+    return !forbidding.isIn(options)
+        && (up || findAddressedHouse(owner, options, x, y) == null)
+        && !world.isLandBlocked(x, y, up, getBlockingTile(owner, options));
+  }
+
+  /**
+   * The tile no changed corner may touch: the other deity's farmland if the rules protect it, else 0.
+   */
+  private static int getBlockingTile(int owner, int options) {
+    if (!GameRule.CANNOT_CHANGE_OPPONENTS_LAND.isIn(options)) {
+      return 0;
+    }
+    return owner == 1 ? Tile.FARMLAND_2 : Tile.FARMLAND_1;
+  }
+
+  /**
+   * The own house that lowering the corner (x, y) tells to send people out, or null.
+   */
+  private Figure findAddressedHouse(int owner, int options, int x, int y) {
+    if (GameRule.NO_SPROG_WITH_RIGHT_BUTTON.isIn(options) || x >= 64 || y >= 64) {
+      return null;
+    }
+    GameObject other = objectSimulation.getObjects().getFirstInCell(y * 64 + x);
+    for (int visited = 0; other.isExisting() && visited < 400; visited++) {
+      if (other instanceof Figure figure && figure.isKind(ObjectKind.SETTLEMENT) && figure.getOwner() == owner) {
+        return figure;
+      }
+      other = other.getNextInCell();
+    }
+    return null;
   }
 
   /**

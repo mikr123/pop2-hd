@@ -1,0 +1,26 @@
+// Rocks: for each cell where in it a rock stands, how far the ground around it has burst, how much earth lies there.
+uniform sampler2D m_Rocks;
+
+// How much of the ground is earth that a rock has thrown up, and how much of it is a crack.
+vec2 getRockGround(vec2 p, float medium, float fine) {
+  vec2 cell = floor(p);
+  vec4 rock = textureLod(m_Rocks, (cell + 0.5) / CELLS, 0.0);
+  if (rock.b + rock.a == 0.0) {
+    return vec2(0.0);
+  }
+  vec2 inCell = p - cell;
+  vec2 way = inCell - rock.rg;
+  float away = length(way);
+  // (nothing may reach the next cell)
+  vec2 toEdge = min(inCell, 1.0 - inCell);
+  float inside = smoothstep(0.0, 0.10, min(toEdge.x, toEdge.y));
+  float ragged = away + 0.75 * (medium - 0.5) + 0.35 * (fine - 0.5);
+  // (much of the earth settles again)
+  float reach = mix(0.27, 0.43, rock.b);
+  float earth = rock.a * inside * (1.0 - smoothstep(reach - 0.05, reach + 0.10, ragged));
+  // (the ground breaks into slabs, the wider apart the nearer they are)
+  float near = inside * rock.b * (1.0 - smoothstep(0.12, 0.50, away + 0.5 * (medium - 0.5)));
+  float slab = near == 0.0 ? 1.0 : getBlock(p * 5.2 + 0.30 * vec2(medium, fine), 1.0).x;
+  float crack = smoothstep(0.0, 0.25, near) * (1.0 - smoothstep(0.10 * near, 0.03 + 0.17 * near, slab));
+  return vec2(earth, crack);
+}

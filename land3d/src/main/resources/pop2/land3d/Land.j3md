@@ -1,0 +1,100 @@
+MaterialDef Land {
+  MaterialParameters {
+    Color Cover
+    Color SlopeCover
+    Color Coast
+    Color Hill
+    Color Sand
+    Vector4 CoverForm
+    Float Rock
+    Color Flecks
+    Color Sunny
+    Color Lush
+    Vector2 Meadow
+    Float Evenness
+    Color Field1
+    Color Field2
+    Color DamagedSoil
+    Color DamagedSoil2
+    Color DamageCracks
+    Color PathEarth
+    Color PathPaving
+    Color RoadPaving
+    Color SunLight
+    Color SkyLight
+    Float Clouds
+    Int StormCount
+    Vector4Array Storms
+    Vector4Array Flashes
+    Int ScarCount
+    Vector4Array Scars
+    Int ScorchCount
+    Vector4Array Scorches
+    Int StrikeCount
+    Vector4Array Strikes
+    Int CraterCount
+    Vector4Array Craters
+    Vector4Array CraterForms
+    Int VolcanoCount
+    Vector4Array Volcanoes
+    Int PitCount
+    Vector4Array Pits
+    Vector3 ToSun
+    Vector4 Area
+    Float LevelHeight
+    Float LayersPerLevel
+    Texture2D Cells -LINEAR
+    Texture2D Blocks -LINEAR
+    Texture2D Volcanic -LINEAR
+    Texture2D Fungus -LINEAR
+    Texture2D Faults -LINEAR
+    Texture2D Roads -LINEAR
+    Texture2D Marshes -LINEAR
+    Texture2D Rocks -LINEAR
+    Texture2D MarshBubbles -LINEAR
+    Texture2D Fonts -LINEAR
+    Color FontWater
+    Color MarshWater
+    Color MarshScum
+    Color MarshMud
+    Boolean Flooded
+    Texture2D WaveTrail -LINEAR
+    Texture2D PathPlans -LINEAR
+    Texture2D Noise -LINEAR
+    Int WindCount
+    Vector4Array Winds
+    Color Drift
+    Boolean Layered
+    Color LowLand
+    Color HighLand
+    Color Beach
+    Color LowSlope
+    Color HighSlope
+  }
+  Technique {
+    VertexShader   GLSL300 GLSL150 : pop2/land3d/Land.vert
+    FragmentShader GLSL300 GLSL150 : pop2/land3d/Land.frag
+    WorldParameters {
+      WorldViewProjectionMatrix
+      Time
+    }
+    Defines {
+      LAYERED : Layered
+    }
+  }
+  Technique PreShadow {
+    VertexShader   GLSL300 GLSL150 : Common/MatDefs/Shadow/PreShadow.vert
+    FragmentShader GLSL300 GLSL150 : Common/MatDefs/Shadow/PreShadow.frag
+    WorldParameters {
+      WorldViewProjectionMatrix
+      WorldViewMatrix
+    }
+    RenderState {
+      FaceCull Off
+      DepthTest On
+      DepthWrite On
+      PolyOffset 5 3
+      ColorWrite Off
+    }
+  }
+}

@@ -2,21 +2,27 @@ package pop2.gfx;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Supplier;
 import pop2.gfx.ViewRender.Anchor;
 import pop2.gfx.ViewRender.Anchors;
 import pop2.gfx.ViewRender.Draw;
 import pop2.gfx.ViewRender.Extras;
 import pop2.gfx.ViewRender.Glow;
 import pop2.logic.Cell;
+import pop2.logic.CodeTable;
 import pop2.logic.Effect;
 import pop2.logic.Figure;
 import pop2.logic.GameObject;
 import pop2.logic.GameState;
 import pop2.logic.NeutralType;
+import pop2.logic.ObjectFlag;
 import pop2.logic.ObjectKind;
 import pop2.logic.ObjectState;
+import pop2.logic.Position;
 import pop2.logic.Sequence;
 import pop2.logic.TileFlag;
+import pop2.logic.Walker;
 
 /**
  * Finds the pictures of everything that stands on one cell of the close-up, in drawing order: walkers, settlements with
@@ -32,6 +38,7 @@ public final class CellObjects {
   private static final int SKY = 0x4B;
 
   private static final int THUNDER_UP = 0x50;
+  private static final int MODEL_SKY = 165;
 
   /**
    * The anchor of a walker lies this far below the upper corner of its cell (logic units).
@@ -48,7 +55,14 @@ public final class CellObjects {
    */
   private static final int SETTLEMENT_PART_ANCHOR = 80;
 
-  private static final int LONGEST_CHAIN = 64;
+  static final int LONGEST_CHAIN = 64;
+
+  /**
+   * Fine positions per cell.
+   */
+  private static final int CELL_SIZE = 256;
+
+  private static final int CELL_MIDDLE = CELL_SIZE / 2;
 
   private final GameData gameData;
   private final GameState gameState;
@@ -70,7 +84,7 @@ public final class CellObjects {
     this.place = place;
     this.anchors = anchors;
     this.extras = extras;
-    cell = gameState.getLandMap().getCell(place.y() * ViewRender.MAP_CELLS + place.x());
+    cell = gameState.getLandMap().getCell(place.y() * Position.MAP_CELLS + place.x());
     logicOrigin = place.view().getLogicOrigin();
     parts = new PictureParts(gameData, logicOrigin, getFlagPhase(), findQueried());
     draws = parts.getDraws();
@@ -94,6 +108,11 @@ public final class CellObjects {
    */
   public List<Draw> findDraws() {
     addSettlementPart();
+    noteFeet(
+        new PixelOffset(CELL_MIDDLE, CELL_MIDDLE),
+        2 * (place.getLogicY(cell.getLevel()) + CELL_MIDDLE / 16),
+        new PixelOffset(0, 0),
+        this::describeSettlementPart);
     final List<GameObject> chain = new ArrayList<>();
     for (GameObject object = cell.getFirstObject();
         object.isExisting() && chain.size() < LONGEST_CHAIN;
@@ -106,13 +125,157 @@ public final class CellObjects {
         final int start = draws.size();
         addObject(object);
         shift(object, start);
-        addGlow(object, start);
+        if (extras == null || !extras.isShownByEngine(() -> describe(object))) {
+          addGlow(object, start);
+        }
         if (isSinking(object)) {
           sink(object.getSubtype(), start);
         }
+        noteFeet(object);
       }
     }
     return draws;
+  }
+
+  /**
+   * Notes where the pictures of the object stand.
+   */
+  private void noteFeet(GameObject object) {
+    final PixelOffset shift = extras != null && extras.shift() != null ? extras.shift().get(object) : null;
+    noteFeet(
+        getFinePlace(object),
+        getGroundRow(object),
+        shift == null ? new PixelOffset(0, 0) : shift,
+        () -> describe(object));
+    if (extras != null
+        && extras.defenders() != null
+        && object instanceof Figure figure
+        && figure.getState() == ObjectState.DEFEND) {
+      extras
+          .defenders()
+          .add(createFoot(getFinePlace(object), getGroundRow(object), new PixelOffset(0, 0), describe(object)));
+    }
+  }
+
+  private static PixelOffset getFinePlace(GameObject object) {
+    return new PixelOffset(object.getFineX(), object.getFineY());
+  }
+
+  private int getGroundRow(GameObject object) {
+    return 2 * (findGroundPoint(object).y() - WALKER_ANCHOR);
+  }
+
+  private LandScene.Foot createFoot(PixelOffset fine, int ground, PixelOffset shift, LandScene.Body body) {
+    final double aside = shift.dx() / 64.0; // (one cell in x and minus one in y: 64 points)
+    return new LandScene.Foot(
+        place.x() + (double) fine.dx() / CELL_SIZE + aside,
+        place.y() + (double) fine.dy() / CELL_SIZE - aside,
+        place.view().anchorY() + LandScene.CLOSE_UP_TOP + ground + shift.dy(),
+        body);
+  }
+
+  /**
+   * Notes for the pictures added since the last time that they stand at this fine position of the cell, with the ground
+   * this many points below the zero point of the logic units, all moved by an offset on the picture.
+   */
+  private void noteFeet(PixelOffset fine, int ground, PixelOffset shift, Supplier<LandScene.Body> body) {
+    if (extras == null || extras.feet() == null || extras.feet().size() == draws.size()) {
+      return;
+    }
+    final LandScene.Foot foot = createFoot(fine, ground, shift, body.get());
+    while (extras.feet().size() < draws.size()) {
+      extras.feet().add(foot);
+    }
+  }
+
+  private LandScene.Body describeSettlementPart() {
+    return new LandScene.Body(
+        place.y() * Position.MAP_CELLS + place.x(),
+        ObjectKind.NONE,
+        ObjectState.NONE,
+        cell.getSettlementPart(),
+        0,
+        null,
+        findSettlementAround(),
+        0,
+        0,
+        Set.of(),
+        0,
+        0);
+  }
+
+  /**
+   * The settlement the wall or outbuilding on this cell belongs to, as LandScene.Body.sequence tells it.
+   */
+  private int findSettlementAround() {
+    int found = 0;
+    for (int index = 0; index < 9 && cell.getSettlementPart() != 0; index++) {
+      final int x = place.x() + 1 - index % 3;
+      final int y = place.y() + 1 - index / 3;
+      if (x < 0 || y < 0 || x >= Position.MAP_CELLS || y >= Position.MAP_CELLS) {
+        continue;
+      }
+      GameObject object = gameState.getLandMap().getCell(y * Position.MAP_CELLS + x).getFirstObject();
+      for (int seen = 0; object.isExisting() && seen < LONGEST_CHAIN; seen++) {
+        if (object.isKind(ObjectKind.SETTLEMENT)) {
+          found = Math.max(found, object.getSubtype() * 9 + index);
+        }
+        object = object.getNextInCell();
+      }
+    }
+    return found;
+  }
+
+  private LandScene.Body describe(GameObject object) {
+    final Figure figure = object instanceof Figure found ? found : null;
+    final boolean building = object.getKind() == ObjectKind.SETTLEMENT;
+    final boolean hero = figure != null && figure.isFlag(ObjectFlag.HERO);
+    final Walker walker = figure == null || building ? null : figure.getWalker();
+    int form = building || figure == null ? object.getSubtype() : figure.getGraphicsClassLowByte() / 2 % 8;
+    if (isSinking(object)) {
+      form = getSunkDepth(object.getSubtype());
+    } else if (figure != null && figure.isKind(ObjectKind.NEUTRAL)) {
+      form = isTrailingPart(figure) ? 0 : figure.getNeutralType().ordinal();
+    }
+    return new LandScene.Body(
+        System.identityHashCode(object),
+        object.getKind(),
+        figure == null ? ObjectState.NONE : figure.getState(),
+        form,
+        object.getOwner(),
+        hero ? figure.getHeroType() : null,
+        object.getAnimation(),
+        getHeading(object, walker),
+        building && figure != null ? parts.getFullness(figure) : 0,
+        figure == null ? Set.of() : parts.findMarks(figure),
+        getLift(object),
+        isInSky(object) ? ((Effect) object).getStroke() : 0);
+  }
+
+  private static double getHeading(GameObject object, Walker walker) {
+    if (walker != null) {
+      return Math.atan2(walker.getSignedVelocityX(), walker.getSignedVelocityY());
+    }
+    final boolean directed = object.getKind() == ObjectKind.FIRE_RAY || object.getKind() == ObjectKind.TIDAL_WAVE;
+    return directed && object instanceof Effect effect
+        ? Math.atan2(effect.getSignedVelocityX(), effect.getSignedVelocityY())
+        : 0;
+  }
+
+  /**
+   * The creature that lowers the land has a second part, which follows it one cell behind.
+   */
+  private boolean isTrailingPart(Figure creature) {
+    return creature.isNeutralType(NeutralType.LOWERS_LAND)
+        && creature.getAnimation() >= gameData.getEntry(CodeTable.NEUTRAL_HOUSE_SEQUENCE, 0);
+  }
+
+  /**
+   * Clouds of a model float higher than the original's pictures: they are wider and would cover what is struck below.
+   */
+  private int getLift(GameObject object) {
+    final int highest = isInSky(object) || object.getKind() == ObjectKind.THUNDER_CLOUD ? MODEL_SKY : 0;
+    return highest == 0 ? 0 : 2 * Math.min(highest, findGroundPoint(object).y() - getSkyTop());
   }
 
   // -- the kinds of objects ------------------------------------------------------------------------------------------
@@ -388,7 +551,7 @@ public final class CellObjects {
    * A sinking tree or rock: drawn |counter| units lower and cut off at its normal bottom line.
    */
   private void sink(int counter, int start) {
-    final int depth = 2 * Math.abs(counter > Byte.MAX_VALUE ? counter - 256 : counter);
+    final int depth = getSunkDepth(counter);
     for (int index = draws.size() - 1; index >= start; index--) {
       final Draw draw = draws.get(index);
       final int visibleRows = gameData.getSprites().get(draw.sprite()).getHeight() - depth;
@@ -398,5 +561,12 @@ public final class CellObjects {
         draws.set(index, new Draw(draw.sprite(), draw.x(), draw.y() + depth, visibleRows));
       }
     }
+  }
+
+  /**
+   * How many points a tree or rock with this counter has sunk.
+   */
+  private static int getSunkDepth(int counter) {
+    return 2 * Math.abs(counter > Byte.MAX_VALUE ? counter - 256 : counter);
   }
 }

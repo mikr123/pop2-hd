@@ -12,6 +12,7 @@ import pop2.gfx.Picture;
 import pop2.gfx.ScreenFormats;
 import pop2.logic.Bits;
 import pop2.logic.LandNote;
+import pop2.logic.TileFlag;
 
 /**
  * The animation after a won conquest level, in which the deity is judged and gets its experience points.
@@ -37,6 +38,13 @@ final class Progress {
    * Land changes kept for the replay (0x80A..0x2214, 3 bytes each).
    */
   static final int REPLAY_MAX = 2222;
+
+  /**
+   * Owner ids of parts: the award, and the first of the judge's face.
+   */
+  private static final int AWARD_ID = 1;
+
+  private static final int JUDGE_ID = 30;
 
   private final FlcAnimation animation;
   private final byte[] awards;
@@ -77,10 +85,19 @@ final class Progress {
   private static final int LAND_COLOURS = 0xEA;
 
   /**
+   * The pictures of the hand: moving, and from HAND_THROWS on drawing back until HAND_THROWN.
+   */
+  private static final int HAND_THROWS = 8;
+
+  private static final int HAND_THROWN = 15;
+
+  /**
    * A byte with every bit set: the pixels a frame writes differ in a buffer of zeros or of these.
    */
   private static final byte ALL_BITS = (byte) 0xFF;
 
+  private final int[] tiles = new int[64 * 64];
+  private int landVersion;
   private final byte[] owner = new byte[320 * 200];
   private final java.util.TreeMap<Integer, int[]> parts = new java.util.TreeMap<>();
   private int shown;
@@ -124,7 +141,7 @@ final class Progress {
     animation.apply(0, picture);
     final int award = newLevel / 150;
     if (award != 0) {
-      blitRaw(awards, (award - 1) * AWARD_BYTES, 24, 97 - 1, 16, 48, -1, new int[] {1, award - 1, 1});
+      blitRaw(awards, (award - 1) * AWARD_BYTES, 24, 97 - 1, 16, 48, -1, new int[] {1, award - 1, AWARD_ID});
     }
     drawFace(deityParts, FACE[0], FACE[1], 2);
     judge = judgeFace;
@@ -203,6 +220,10 @@ final class Progress {
   }
 
   private void drawCell(int x, int y, int tile) {
+    if (tiles[y * 64 + x] != tile) {
+      tiles[y * 64 + x] = tile;
+      landVersion++;
+    }
     final int screenX = 2 * (LAND_LEFT + x - y);
     final int screenY = LAND_TOP + (x + y) / 2;
     final int value = LAND_COLOURS + tile < landTable.length ? landTable[LAND_COLOURS + tile] : 0;
@@ -224,9 +245,9 @@ final class Progress {
     if (count == 0 && left != 0) {
       throwing = true;
     }
-    final int hand = count + (throwing ? 8 : 0);
+    final int hand = count + (throwing ? HAND_THROWS : 0);
     blitRaw(hands, hand * HAND_BYTES, 32, 32, 147, 52, -1, new int[] {2, hand, 20});
-    if (hand == 15) { // the hand throws: a lightning lands
+    if (hand == HAND_THROWN) { // the hand throws: a lightning lands
       throwing = false;
       final int[] bolt = BOLTS[points - left];
       blitRaw(
@@ -241,7 +262,7 @@ final class Progress {
       left--;
       sounds.add(8); // 125C:9E45: sound 8
     }
-    drawFace(judge, JUDGE[0], JUDGE[1], 30);
+    drawFace(judge, JUDGE[0], JUDGE[1], JUDGE_ID);
     for (int change = 0; change < 4; change++) { // the level's land changes, replayed
       if (replayPosition < 0) {
         for (int index = 0; index < 64 * 64; index++) {
@@ -278,6 +299,40 @@ final class Progress {
    */
   List<Integer> getSounds() {
     return sounds;
+  }
+
+  /**
+   * For a window that draws the picture itself.
+   *
+   * @param tileClass the class words of the tiles
+   */
+  Judgement getJudgement(pop2.gfx.HighRes highRes, int[] tileClass) {
+    final int[] palette = animation.getPalette();
+    final int[] land = new int[tiles.length];
+    for (int cell = 0; cell < land.length; cell++) {
+      if (!TileFlag.WATER.isIn(tileClass[tiles[cell]])) {
+        land[cell] = Colour.opaque(palette[landTable[LAND_COLOURS + tiles[cell]]]);
+      }
+    }
+    int awardNumber = 0;
+    MenuSheet.Image award = null;
+    final List<MenuSheet.Image> deityFace = new ArrayList<>();
+    final List<MenuSheet.Image> judgeFace = new ArrayList<>();
+    for (final var entry : parts.entrySet()) {
+      final int id = entry.getKey();
+      final int[] part = entry.getValue();
+      final Picture made = getPartPicture(highRes, part[0], part[1], part[5]).picture();
+      if (id == AWARD_ID) {
+        awardNumber = part[1];
+        award = new MenuSheet.Image(new ScreenArea(0, 0, part[4], part[5]), made, false);
+      } else if (part[0] == 3) {
+        final boolean judges = id >= JUDGE_ID;
+        final ScreenArea area = new ScreenArea(0, part[3] - (judges ? JUDGE[1] : FACE[1]), part[4], part[5]);
+        (judges ? judgeFace : deityFace).add(new MenuSheet.Image(area, made, false));
+      }
+    }
+    final double windUp = throwing ? (count + 1.0) / HAND_THROWS : 0;
+    return new Judgement(land, landVersion, windUp, points - left, deityFace, judgeFace, awardNumber, award);
   }
 
   /**

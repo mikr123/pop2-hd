@@ -17,6 +17,9 @@ public final class ProgramFolder {
    */
   private static final String PACKED_PROGRAM_PROPERTY = "jpackage.app-path";
 
+  private static final String FIGURES_PROPERTY = "pop2.figures";
+  private static final String FIGURES = "figures";
+
   private ProgramFolder() {
   }
 
@@ -32,6 +35,18 @@ public final class ProgramFolder {
    */
   public static boolean isWindows() {
     return System.getProperty("os.name").toLowerCase(Locale.ROOT).startsWith("windows");
+  }
+
+  /**
+   * The folder "figures" of the packed program or the working folder, or the one that the system property pop2.figures
+   * names: the models and pictures of the land in 3D. It need not exist.
+   */
+  public static Path findFigures() {
+    final String given = System.getProperty(FIGURES_PROPERTY);
+    if (given != null) {
+      return Path.of(given).toAbsolutePath();
+    }
+    return isPacked() ? find().resolve(FIGURES) : Path.of(FIGURES).toAbsolutePath();
   }
 
   public static Path find() {

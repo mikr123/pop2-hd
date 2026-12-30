@@ -1,0 +1,12 @@
+MaterialDef Miasma {
+  MaterialParameters {
+    Texture2D Noise -LINEAR
+  }
+  Technique {
+    VertexShader   GLSL300 GLSL150 : pop2/land3d/Miasma.vert
+    FragmentShader GLSL300 GLSL150 : pop2/land3d/Miasma.frag
+    WorldParameters {
+      WorldViewProjectionMatrix
+    }
+  }
+}

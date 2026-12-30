@@ -334,10 +334,7 @@ final class OptionsPage {
     };
     for (int index = 0; index < requester.getSliders().size() && index < 3; index++) {
       final Requester.GridSpan slider = requester.getSliders().get(index);
-      picture.blit(
-          ui.getGlyph(Sign.glyphIndex(Sign.SLIDER_KNOB)),
-          requester.getCellX(slider.column() + 1 + Math.min(values[index], 15)),
-          requester.getCellY(slider.row()));
+      ui.drawSliderKnob(picture, requester, slider, Math.min(values[index], 15), 16);
     }
     return requester;
   }

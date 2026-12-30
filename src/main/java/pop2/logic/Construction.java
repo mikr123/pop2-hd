@@ -110,8 +110,8 @@ final class Construction {
         if (!other.isExisting()) {
           continue;
         }
-        if ((other.getSubtype() == 2 && animation != Sequence.WALL_STRAIGHT_X)
-            || (other.getSubtype() == 4 && animation != Sequence.WALL_STRAIGHT_Y)) {
+        if ((other.getSubtype() == 2 && animation != Sequence.WALL_ALONG_Y)
+            || (other.getSubtype() == 4 && animation != Sequence.WALL_ALONG_X)) {
           other.setAnimation(Sequence.WALL_TOWER); // straight neighbor becomes a tower
           other.setSubtype(8);
         }

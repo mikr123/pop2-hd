@@ -1,0 +1,40 @@
+MaterialDef Rock {
+  MaterialParameters {
+    Color SunLight
+    Color SkyLight
+    Float Clouds
+    Float Snow
+    Vector3 ToSun
+    Color Stone
+    Color OtherStone
+    Color Moss
+    Color Soil
+    Vector2 StoneForm
+    Int StormCount
+    Vector4Array Storms
+    Vector4Array Flashes
+    Texture2D Noise -LINEAR
+  }
+  Technique {
+    VertexShader   GLSL300 GLSL150 : pop2/land3d/Rock.vert
+    FragmentShader GLSL300 GLSL150 : pop2/land3d/Rock.frag
+    WorldParameters {
+      WorldViewProjectionMatrix
+      Time
+    }
+  }
+  Technique PreShadow {
+    VertexShader   GLSL300 GLSL150 : pop2/land3d/RockShadow.vert
+    FragmentShader GLSL300 GLSL150 : pop2/land3d/ModelShadow.frag
+    WorldParameters {
+      WorldViewProjectionMatrix
+    }
+    RenderState {
+      FaceCull Off
+      DepthTest On
+      DepthWrite On
+      PolyOffset 5 3
+      ColorWrite Off
+    }
+  }
+}

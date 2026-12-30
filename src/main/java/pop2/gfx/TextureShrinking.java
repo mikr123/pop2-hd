@@ -1,4 +1,4 @@
-package pop2.fx;
+package pop2.gfx;
 
 import java.util.stream.IntStream;
 
@@ -8,7 +8,7 @@ import java.util.stream.IntStream;
  * (thin lines break up, outlines change from position to position while the land scrolls); here every new point is the
  * average of the whole area it covers.
  */
-final class TextureShrinking {
+public final class TextureShrinking {
 
   /**
    * Alpha, red, green, blue.
@@ -19,10 +19,6 @@ final class TextureShrinking {
   private static final int RED = 1;
   private static final int GREEN = 2;
   private static final int BLUE = 3;
-
-  private static final int ALPHA_SHIFT = 24;
-  private static final int RED_SHIFT = 16;
-  private static final int GREEN_SHIFT = 8;
 
   private static final int MAX_CHANNEL = 255;
 
@@ -62,7 +58,7 @@ final class TextureShrinking {
    * see-through. Blocks side by side meet on a slant; with soft edges the point on the seam would be partly covered by
    * each block, and the background would show through both (a fine stripe, e.g. coast slopes over the sea).
    */
-  static int[] shrink(int[] pixels, int width, int height, int newWidth, int newHeight, boolean hardEdges) {
+  public static int[] shrink(int[] pixels, int width, int height, int newWidth, int newHeight, boolean hardEdges) {
     final Coverage columns = getCoverage(width, newWidth);
     final Coverage rows = getCoverage(height, newHeight);
     // first the width: per row of the picture, the new columns (alpha and the colours times alpha)
@@ -108,11 +104,11 @@ final class TextureShrinking {
       float blue = 0;
       for (int index = 0; index < shares.length; index++) {
         final int pixel = pixels[row * width + first + index];
-        final float weight = shares[index] * (pixel >>> ALPHA_SHIFT);
+        final float weight = shares[index] * Colour.alphaOf(pixel);
         alpha += weight;
-        red += weight * (pixel >> RED_SHIFT & MAX_CHANNEL);
-        green += weight * (pixel >> GREEN_SHIFT & MAX_CHANNEL);
-        blue += weight * (pixel & MAX_CHANNEL);
+        red += weight * Colour.redOf(pixel);
+        green += weight * Colour.greenOf(pixel);
+        blue += weight * Colour.blueOf(pixel);
       }
       final int at = (row * newWidth + newColumn) * CHANNELS;
       narrow[at + ALPHA] = alpha;
@@ -142,10 +138,9 @@ final class TextureShrinking {
       shrunk[newRow * newWidth + column] =
           seeThrough
               ? 0
-              : toByte(hardEdges ? MAX_CHANNEL : alpha) << ALPHA_SHIFT
-                  | toByte(red / alpha) << RED_SHIFT
-                  | toByte(green / alpha) << GREEN_SHIFT
-                  | toByte(blue / alpha);
+              : Colour.withAlpha(
+                  Colour.of(toByte(red / alpha), toByte(green / alpha), toByte(blue / alpha)),
+                  toByte(hardEdges ? MAX_CHANNEL : alpha));
     }
   }
 

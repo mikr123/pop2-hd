@@ -177,6 +177,13 @@ public final class ScreenState implements MemoryVariables {
     return humanDeity;
   }
 
+  /**
+   * The same, but deity 1 as long as none is chosen.
+   */
+  public int getPlayedDeity() {
+    return humanDeity != 0 ? humanDeity : 1;
+  }
+
   public void setHumanDeity(int deity) {
     humanDeity = Bits.unsignedWord(deity);
   }

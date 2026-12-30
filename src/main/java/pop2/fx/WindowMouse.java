@@ -30,6 +30,8 @@ final class WindowMouse {
   private final App app;
   private final PictureLayer base;
   private final PictureLayer overlay;
+  private final TitleScreen title;
+  private final TabletLayer tablets;
 
   /**
    * Where the mouse is in the window, and whether it is there.
@@ -40,19 +42,16 @@ final class WindowMouse {
   private boolean inside;
 
   /**
-   * Where it was last on the picture.
-   */
-  private ScreenPoint picturePoint = new ScreenPoint(0, 0);
-
-  /**
    * Pressed since it moved last: no tooltip then.
    */
   private boolean clicked;
 
-  WindowMouse(App app, PictureLayer base, PictureLayer overlay) {
+  WindowMouse(App app, PictureLayer base, PictureLayer overlay, TitleScreen title, TabletLayer tablets) {
     this.app = app;
     this.base = base;
     this.overlay = overlay;
+    this.title = title;
+    this.tablets = tablets;
   }
 
   /**
@@ -64,8 +63,8 @@ final class WindowMouse {
     view.setOnMouseMoved(event -> move(event));
     view.setOnMouseDragged(
         event -> {
-          picturePoint = findPicturePoint(event);
-          app.dragged(picturePoint.x(), picturePoint.y());
+          final ScreenPoint point = findPicturePoint(event.getSceneX(), event.getSceneY());
+          app.dragged(point.x(), point.y());
         });
     view.setOnMousePressed(event -> press(event, stage));
     view.setOnMouseReleased(event -> app.released(getButton(event)));
@@ -86,8 +85,8 @@ final class WindowMouse {
   }
 
   private void move(MouseEvent event) {
-    picturePoint = findPicturePoint(event);
-    app.mouseMoved(picturePoint.x(), picturePoint.y());
+    final ScreenPoint point = findPicturePoint(event.getSceneX(), event.getSceneY());
+    app.mouseMoved(point.x(), point.y());
   }
 
   private void press(MouseEvent event, Stage stage) {
@@ -95,9 +94,9 @@ final class WindowMouse {
     if (event.getButton() != MouseButton.PRIMARY && event.getButton() != MouseButton.SECONDARY) {
       return;
     }
-    final ScreenPoint point = findPicturePoint(event);
+    final ScreenPoint point = findPicturePoint(event.getSceneX(), event.getSceneY());
     if (!app.pressed(point.x(), point.y(), getButton(event))) {
-      stage.close(); // QUIT TO DOS
+      stage.close(); // QUIT TO DESKTOP
     }
   }
 
@@ -108,8 +107,14 @@ final class WindowMouse {
   /**
    * The mouse on the 640 x 400 screen (the original's mouse handler limits it to 319 x 199 lo-res).
    */
-  private ScreenPoint findPicturePoint(MouseEvent event) {
-    return getLayer().toPicturePoint(event.getSceneX(), event.getSceneY(), app.getMouseSurfaceSize());
+  private ScreenPoint findPicturePoint(double sceneX, double sceneY) {
+    if (tablets.isShown()) {
+      return tablets.toPicturePoint(sceneX, sceneY);
+    }
+    if (title.isMenuShown()) {
+      return title.toPicturePoint(sceneX, sceneY);
+    }
+    return getLayer().toPicturePoint(sceneX, sceneY, app.getMouseSurfaceSize());
   }
 
   /**
@@ -143,8 +148,11 @@ final class WindowMouse {
     return y;
   }
 
+  /**
+   * Where it is on the picture shown now.
+   */
   ScreenPoint getPicturePoint() {
-    return picturePoint;
+    return findPicturePoint(x, y);
   }
 
   boolean isClicked() {

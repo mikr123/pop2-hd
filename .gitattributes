@@ -3,4 +3,6 @@
 /packaging/*.txt text eol=crlf
 *.jar binary
 *.png binary
+*.jpg binary
+*.glb binary
 *.ico binary

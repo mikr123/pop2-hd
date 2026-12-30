@@ -1,0 +1,81 @@
+uniform sampler2D m_Marshes;
+uniform sampler2D m_MarshBubbles;
+// WorldLook.Mire
+uniform vec4 m_MarshWater;
+// alpha: whether it is ice, not weed
+uniform vec4 m_MarshScum;
+uniform vec4 m_MarshMud;
+
+// Marshes.SWELLS
+const float MARSH_SWELLS = 0.55;
+// How far the water lies below the ground, and how far that shifts what the eye sees (SceneCamera.TO_EYE).
+const float MARSH_DEPTH = 0.055;
+const vec2 MARSH_SHIFT = vec2(-1.2247) * MARSH_DEPTH;
+
+// How deep a place is in a swamp; from 0.3 on it is muddy, from 0.5 on under water.
+float getMarsh(vec2 p, float medium, float fine) {
+  float sunk = texture2D(m_Marshes, p / CELLS).r;
+  return sunk == 0.0 ? 0.0 : sunk + sunk * (0.55 * (medium - 0.5) + 0.20 * (fine - 0.5)) + 0.08;
+}
+
+// Rings that spread where a bubble swells and bursts: how the water leans.
+vec2 getMarshRings(vec2 p) {
+  vec2 cell = floor(p);
+  vec4 bubble = textureLod(m_MarshBubbles, (cell + 0.5) / CELLS, 0.0);
+  if (bubble.a == 0.0) {
+    return vec2(0.0);
+  }
+  vec2 way = p - cell - bubble.rg;
+  float away = length(way);
+  float burst = max(bubble.b - MARSH_SWELLS, 0.0) / (1.0 - MARSH_SWELLS);
+  float reach = 0.05 + 0.30 * burst;
+  float ring = sin((away - reach) * 75.0) * exp(-pow((away - reach) / 0.055, 2.0)) * (1.0 - burst) * step(0.001, burst);
+  return way / max(away, 0.001) * ring;
+}
+
+// The colour of a swamp, and how much of the ground it covers. up: how its surface leans; wet: how much it shines.
+vec4 getMarshGround(vec2 p, float medium, float fine, float time, out vec2 lean, out float wet) {
+  lean = vec2(0.0);
+  wet = 0.0;
+  float here = getMarsh(p, medium, fine);
+  if (here < 0.25) {
+    return vec4(0.0);
+  }
+  vec3 mud = m_MarshMud.rgb * (0.50 + 0.45 * medium + 0.55 * fine);
+  vec3 colour = mud * mix(1.0, 0.55, smoothstep(0.30, 0.50, here));
+  wet = 0.35 * smoothstep(0.34, 0.46, here);
+  if (here > 0.48) {
+    vec2 q = p + MARSH_SHIFT;
+    float there = getMarsh(q, layeredNoise(q * 2.6 + 11.0), layeredNoise(q * 13.0));
+    if (there < 0.48) { // the bank on the far side
+      float roots = noise(vec2((p.x - p.y) * 38.0, there * 9.0));
+      colour = m_MarshMud.rgb * (0.16 + 0.34 * roots) * smoothstep(0.20, 0.48, 0.96 - there);
+      wet = 0.15;
+    } else {
+      // water that hardly moves, with streaks of rot and oil in it
+      vec2 slow = vec2(layeredNoise(q * 1.4 + 0.030 * time), layeredNoise(q * 1.4 + 31.0 - 0.026 * time)) - 0.5;
+      float streaks = layeredNoise(q * 2.3 + 1.9 * slow + 0.020 * time);
+      colour = m_MarshWater.rgb * (0.55 + 0.9 * streaks);
+      colour = mix(colour, m_MarshMud.rgb * 0.50, 0.75 * (1.0 - smoothstep(0.48, 0.66, there)));
+      float oil = smoothstep(0.47, 0.50, streaks) * (1.0 - smoothstep(0.50, 0.545, streaks));
+      colour += 0.30 * oil * mix(m_MarshScum.rgb, m_SkyLight.rgb, 0.45);
+      wet = 1.0;
+      lean = getMarshRings(q) + 0.7 * slow;
+      // weed that floats in patches, or ice
+      float patches = layeredNoise(q * 1.7 + 0.35 * slow + 77.0) + 0.24 * (fine - 0.5);
+      if (m_MarshScum.a > 0.5) {
+        vec3 floe = getBlock(q * 2.7 + 0.10 * fine, 0.95);
+        float ice = smoothstep(0.02, 0.06, floe.x) * step(0.36, floe.y + 0.25 * (patches - 0.5));
+        colour = mix(colour, m_MarshScum.rgb * (0.62 + 0.30 * floe.z + 0.25 * fine), 0.88 * ice);
+        lean *= 1.0 - ice;
+      } else {
+        vec3 leaf = getBlock(q * 21.0 + 0.6 * slow, 0.9);
+        float weed = smoothstep(0.50, 0.62, patches + 0.16 * (leaf.y - 0.5)) * smoothstep(0.03, 0.14, leaf.x);
+        colour = mix(colour, m_MarshScum.rgb * (0.50 + 0.75 * leaf.z), 0.92 * weed);
+        wet *= 1.0 - 0.75 * weed;
+        lean *= 1.0 - 0.7 * weed;
+      }
+    }
+  }
+  return vec4(colour, smoothstep(0.25, 0.42, here));
+}

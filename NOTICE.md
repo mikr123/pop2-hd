@@ -27,3 +27,14 @@ them the program works too: it then shows the original's English texts from `POP
   part of the packaged Windows program.
 - **Upscayl** (https://github.com/upscayl), GNU AGPL version 3. `GraphicsUpscaler` starts its program `upscayl-bin` as a
   separate process. It is not part of this repository.
+- **jMonkeyEngine 3.10** (https://jmonkeyengine.org), New BSD License (3 clauses), draws the land in 3D. With it come
+  **LWJGL 3** and **angle-natives** (ANGLE), BSD 3-Clause License; **SDL 3**, zlib License; **jemalloc**, BSD 2-Clause
+  License; **lwjgl3-awt**, **drako**, **native-directories** and **image-webp-decoder**, MIT License; **Gson** and
+  **Error Prone annotations**, Apache License 2.0; **stb-image**, Unlicense. They are downloaded for the build and are
+  part of the packaged Windows program.
+- **Quaternius** Universal Base Characters, Modular Character Outfits and Universal Animation Library
+  (https://quaternius.com), CC0 1.0: bodies, hair, parts of the clothes and movements of the walkers, heroes and
+  creatures in the folder `figures`.
+- **MakeHuman** base mesh (http://www.makehumancommunity.org), CC0 1.0: the bodies of some figures and of
+  the award statues in the folder `figures`.
+  Everything else in the folder, the buildings and the pictures of the menus among it, was made for this project.

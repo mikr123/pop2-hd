@@ -355,7 +355,7 @@ public final class GameState {
       return null;
     }
     for (final MemoryPart part : parts) {
-      if (part.contains(address)) {
+      if (part.isCovering(address)) {
         return part;
       }
     }

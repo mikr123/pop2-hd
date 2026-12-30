@@ -12,11 +12,4 @@ public enum Element {
   AIR,
   FIRE,
   WATER;
-
-  /**
-   * The element of index 0 to 5.
-   */
-  public static Element of(int index) {
-    return values()[index];
-  }
 }

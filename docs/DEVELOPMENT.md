@@ -9,6 +9,7 @@
 | `pop2.sound` | Sound driver data, sound control, mixer |
 | `pop2.ui` | Screens, requesters, mouse and keyboard, settings; without a window |
 | `pop2.fx` | The JavaFX window, drawing by the graphics card, the window for the installation |
+| `pop2.land3d` | The land in 3D with jMonkeyEngine: a project of its own, [land3d](../land3d/README.md). The game knows only `pop2.gfx.LandEngine` and runs without it too |
 | `pop2.net` | Two-player game: UDP session, rollback |
 | `pop2.install` | Which files of the original are needed, finding and copying them; frame of the console tools |
 | `pop2.graphicstool`, `pop2.soundtool` | The two tools |
@@ -32,8 +33,9 @@ The start class is `pop2.fx.Launcher`.
 ## Code style
 
 Google Java Style with 120 columns (see `.editorconfig`). One declaration per line; `final` wherever possible; fields
-private with the least visible accessors; named constants instead of bare hexadecimal numbers; arithmetic or a method with
-a speaking name instead of shifts and bit masks; speaking names. Debugging aids say so in their names.
+private with the least visible accessors, for inner classes too; methods that check something and return a boolean begin
+with `is`; named constants instead of bare hexadecimal numbers; arithmetic or a method with a speaking name instead of
+shifts and bit masks; speaking names. Debugging aids say so in their names.
 
 ## Design principles
 

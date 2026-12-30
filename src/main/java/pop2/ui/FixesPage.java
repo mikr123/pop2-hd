@@ -118,7 +118,7 @@ final class FixesPage {
               Text.get(Fixes.isActive(description) ? "word.on" : "word.off"),
               Fixes.getDescription(description));
     }
-    SystemText.draw(
+    ui.drawNote(
         picture,
         requester.getCellX(2),
         requester.getCellY(18),

@@ -36,7 +36,7 @@ public final class ScriptCommands {
    * Returns the message.
    */
   public String changeLand(int x, int y, boolean up) {
-    return developer.changeLand(x, y, up, !screen.isDeveloperView());
+    return developer.changeLand(x, y, up, !screen.getMapView().isDeveloperView());
   }
 
   /**
@@ -50,7 +50,7 @@ public final class ScriptCommands {
    * The close-up's corner (kept on the map), for the command "view X Y".
    */
   public void moveViewTo(int x, int y) {
-    screen.moveViewTo(x, y);
+    screen.getMapView().moveTo(x, y);
   }
 
   /**

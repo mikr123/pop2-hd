@@ -209,11 +209,10 @@ final class CheatsPage {
       }
       final int x = requester.getCellX(icon.column());
       final int y = requester.getCellY(icon.row());
-      picture.blit(iconPicture, x, y);
-      if (!player.isEffectGiven(6 * icon.element() + icon.effect())) { // (shaded)
-        final Picture shade = new Picture(iconPicture.getWidth(), iconPicture.getHeight());
-        shade.fill(Colour.withAlpha(Colour.BLACK, ICON_SHADE_ALPHA));
-        picture.blit(shade, x, y);
+      if (player.isEffectGiven(6 * icon.element() + icon.effect())) {
+        ui.drawPicture(picture, iconPicture, x, y);
+      } else {
+        ui.drawShadedPicture(picture, iconPicture, x, y, Colour.withAlpha(Colour.BLACK, ICON_SHADE_ALPHA));
       }
     }
   }

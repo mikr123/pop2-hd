@@ -33,6 +33,7 @@ dependencies {
     } else {
         javafxModules.each { implementation "org.openjfx:javafx-$it:21.0.5:$javafxSystem" }
     }
+    runtimeOnly project(':land3d')
 }
 
 application {
@@ -41,6 +42,10 @@ application {
 }
 
 run { args '--game-dir', file('game').path }
+// (the engine of land3d comes with its libraries for all systems)
+def foreignNatives =
+    [win: ['linux', 'macos', 'windows-arm64'], linux: ['macos', 'windows'], mac: ['linux', 'windows']][javafxSystem]
+distributions { main { contents { foreignNatives.each { exclude "**/*-natives-$it*.jar" } } } }
 startScripts { optsEnvironmentVar = 'POP2_OPTS' }
 jar { archiveFileName = 'pop2-hd.jar' }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
@@ -48,7 +53,7 @@ tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 // -- the Windows program ------------------------------------------------------------------------------------------
 
 def exeDir = layout.buildDirectory.dir('exe').get().asFile
-def exeModules = ['java.desktop', 'jdk.management', 'jdk.unsupported']
+def exeModules = ['java.desktop', 'java.logging', 'jdk.jfr', 'jdk.management', 'jdk.unsupported']
 def consoleTools = [
     GraphicsUpscaler: ['pop2.graphicstool.GraphicsUpscaler', 'Makes the hi-res graphics of pop2-hd'],
     SoundRemaster   : ['pop2.soundtool.SoundRemaster', 'Makes the remastered sounds of pop2-hd'],
@@ -96,6 +101,7 @@ tasks.register('packageExe') {
         copy { // (README.txt, the licences; packaging/upscayl: the copy of Upscayl for GraphicsUpscaler, if there)
             from('packaging') { exclude '*.ico' }
             from('LICENSE.md') { rename { 'LICENSE.txt' } }
+            from('figures') { into 'figures' }
             into new File(exeDir, 'pop2-hd')
         }
     }
