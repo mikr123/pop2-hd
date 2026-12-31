@@ -3,15 +3,25 @@
 ## Licence
 
 Copyright 2026 mikr123. The project's own code is under the PolyForm Noncommercial License 1.0.0, see
-[LICENSE.md](LICENSE.md). It does not cover the German translation of the original's texts and the software of others,
-both listed below.
+[LICENSE.md](LICENSE.md). It does not cover the original's graphics in some screenshots, the German translation of the
+original's texts and the software of others, all listed below.
 
 ## Not included
 
-This repository contains no files of Populous II and no pictures, sounds or English texts taken from them. Please do
-not add any: `.gitignore` leaves out the usual names (`POP2.EXE`, `DATA`, `SOUND`, `POPSAVE`, `highres`,
-`highres_sound`). Short names of the game's menus and rules appear in the source code where the program has to refer
-to them.
+This repository contains no files of Populous II and no pictures, sounds or English texts taken from them, except for
+what the screenshots show (see the next section). Please do not add any, nor the files that `GraphicsUpscaler` and
+`SoundRemaster` make from them: `.gitignore` leaves out the usual names (`POP2.EXE`, `DATA`, `SOUND`, `POPSAVE`,
+`highres`, `highres_sound`). Short names of the game's menus and rules appear in the source code where the program
+has to refer to them.
+
+## Screenshots
+
+The pictures `docs/screenshots/classic_*.jpg` show graphics of Populous II, enlarged by this project's tool. They are there
+only to show what the program looks like. The rights in these graphics belong to their owners. The project's licence does
+not cover these pictures: it gives you no right to use them or pass them on.
+
+The other screenshots show the land, figures, buildings, effects and symbols of this project; the last section says where
+they come from. The menus in them contain short names from the original.
 
 ## German translation of the original's texts
 

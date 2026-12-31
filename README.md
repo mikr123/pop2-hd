@@ -5,8 +5,33 @@ An unofficial re-implementation of the DOS game **Populous II: Trials of the Oly
 bigger views and a two-player game over the network.
 
 > **You need your own copy of the original game**, for example the release from GOG. This repository contains no file of
-> it: no program, no graphics, no sounds, no levels. At its first start the program copies what it needs from your
-> installation.
+> it: no program, no graphics, no sounds, no levels. Only the screenshots of the CLASSIC look below show its graphics. At
+> its first start the program copies what it needs from your installation.
+
+## Screenshots
+
+The land, the people and the effects are drawn in 3D, seen from the original's angle. LAND in the game requester (key R)
+switches between 3D NATURAL, 3D LAYERS, 3D FLAT LAYERS and CLASSIC, the original's blocks.
+
+![A town with walled temples and a golden colossus](docs/screenshots/town.jpg)
+
+| | |
+|---|---|
+| ![A volcano erupts beside a village](docs/screenshots/volcano.jpg)<br>Volcano | ![Tidal waves run against the coast](docs/screenshots/tidal_wave.jpg)<br>Tidal wave |
+| ![A thunderstorm with lightning over a village](docs/screenshots/storm.jpg)<br>Storm | ![Two columns of fire burn a track through a village](docs/screenshots/columns_of_fire.jpg)<br>Columns of fire |
+| ![A village on frozen ground with snow on the roofs](docs/screenshots/winter.jpg)<br>Winter | ![A village in the desert](docs/screenshots/desert.jpg)<br>Desert |
+| ![Walled towns on dark green land beside a murky sea](docs/screenshots/swamp.jpg)<br>Swamp | ![The title picture with the main menu](docs/screenshots/title.jpg)<br>Main menu |
+| ![Desert hills in many thin layers](docs/screenshots/layers_hills.jpg)<br>3D LAYERS | ![The same hills with one layer for each height](docs/screenshots/flat_hills.jpg)<br>3D FLAT LAYERS |
+
+![The game requester with the switches of the program](docs/screenshots/game_requester.jpg)
+
+CLASSIC with hi-res graphics, enlarged from the original's pictures:
+
+| | |
+|---|---|
+| ![The town with the original's blocks](docs/screenshots/classic_town.jpg)<br>Town | ![Desert hills with the original's blocks](docs/screenshots/classic_hills.jpg)<br>Hills |
+| ![A volcano with the original's blocks](docs/screenshots/classic_volcano.jpg)<br>Volcano | ![Tidal waves with the original's blocks](docs/screenshots/classic_tidal_wave.jpg)<br>Tidal wave |
+| ![A thunderstorm with the original's blocks](docs/screenshots/classic_storm.jpg)<br>Storm | ![Two columns of fire with the original's blocks](docs/screenshots/classic_columns_of_fire.jpg)<br>Columns of fire |
 
 ## Features
 
@@ -58,7 +83,8 @@ Both are console programs, need no options and list them with `--help`.
 | `GraphicsUpscaler.exe` | Enlarges the 4,905 pictures of the original 4x with Upscayl and writes them to `highres`. It can be stopped and continued; spoilt pictures are found and made again. `model-exceptions.txt` names other models for single pictures. |
 | `SoundRemaster.exe` | Lowers the noise of the 27 recordings, adds the missing high frequencies and writes 57 sounds with 48 kHz to `highres_sound`. Plain signal processing, done in seconds. |
 
-The results are adaptations of the original's graphics and sounds. They are for your own use; do not publish them.
+The results are adaptations of the original's graphics and sounds. The files are for your own use: do not publish them or
+add them to this repository. Only screenshots of the program show the graphics.
 
 ## More
 
@@ -78,5 +104,5 @@ The project's own code is under the [PolyForm Noncommercial License 1.0.0](LICEN
 for any noncommercial purpose, together with the licence and its notices. Commercial use is not allowed. The source is
 open to read, but this is not an open source licence in the usual sense.
 
-The licence does not cover the German translation of the original's texts and the software of others; see
-[NOTICE.md](NOTICE.md).
+The licence does not cover the original's graphics in the screenshots of the CLASSIC look, the German translation of the
+original's texts and the software of others; see [NOTICE.md](NOTICE.md).
