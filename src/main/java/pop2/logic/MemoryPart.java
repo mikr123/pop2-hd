@@ -21,7 +21,7 @@ interface MemoryPart {
 
   void write(MemoryImage image);
 
-  default boolean contains(int address) {
+  default boolean isCovering(int address) {
     return address >= getStart() && address < getStart() + getSize();
   }
 

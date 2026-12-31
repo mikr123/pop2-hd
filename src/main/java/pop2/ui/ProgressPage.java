@@ -10,6 +10,7 @@ import pop2.logic.Game;
 import pop2.logic.GameState;
 import pop2.logic.LandNote;
 import pop2.logic.LevelBuilder;
+import pop2.logic.Position;
 import pop2.logic.Table;
 
 /**
@@ -105,7 +106,7 @@ final class ProgressPage {
     new LevelBuilder(game).buildLandscape();
     final byte[] land = gameState.getLandMap().toBytes();
     gameState.loadImage(saved);
-    game.getWorld().updateHeightsFromCells(0, 0, 64, 64);
+    game.getWorld().updateHeightsFromCells(0, 0, Position.MAP_CELLS, Position.MAP_CELLS);
     final int[] landTable = game.getObjectSimulation().getGameTables().getEntries(Table.LAND_DATA);
     progress =
         new Progress(
@@ -147,6 +148,14 @@ final class ProgressPage {
         sound.play(number);
       }
     }
+  }
+
+  /**
+   * For a window that draws the picture itself (null: none).
+   */
+  Judgement getJudgement(HighRes highRes) {
+    final int[] tileClass = game.getObjectSimulation().getGameTables().getEntries(Table.TILE_CLASS);
+    return progress == null ? null : progress.getJudgement(highRes, tileClass);
   }
 
   void draw(Picture picture, HighRes highRes) {

@@ -1,0 +1,15 @@
+#import "Common/ShaderLib/GLSLCompat.glsllib"
+#import "pop2/land3d/Rock.glsllib"
+
+uniform mat4 g_WorldViewProjectionMatrix;
+
+attribute vec3 inPosition;
+attribute vec3 inNormal;
+attribute vec3 inTexCoord;
+
+void main() {
+  vec3 place = inPosition;
+  vec3 normal = inNormal;
+  setRock(place, normal, inTexCoord.y);
+  gl_Position = g_WorldViewProjectionMatrix * vec4(place, 1.0);
+}

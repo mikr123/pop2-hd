@@ -52,7 +52,7 @@ public final class ObjectList<T extends GameObject> implements MemoryPart, Itera
    * The object with this address, or null when none of the list begins there.
    */
   T find(int address) {
-    return contains(address) && (address - start) % objectSize == 0 ? get((address - start) / objectSize) : null;
+    return isCovering(address) && (address - start) % objectSize == 0 ? get((address - start) / objectSize) : null;
   }
 
   /**

@@ -1,0 +1,28 @@
+MaterialDef Wave {
+  MaterialParameters {
+    Color Water
+    Color Shallow
+    Color Deep
+    Float Murk
+    Float Foam
+    Color Spume
+    Float WaveTime
+    Color SunLight
+    Color SkyLight
+    Float Clouds
+    Int StormCount
+    Vector4Array Storms
+    Vector4Array Flashes
+    Vector3 ToSun
+    Vector4 Area
+    Texture2D Noise -LINEAR
+  }
+  Technique {
+    VertexShader   GLSL300 GLSL150 : pop2/land3d/Wave.vert
+    FragmentShader GLSL300 GLSL150 : pop2/land3d/Wave.frag
+    WorldParameters {
+      WorldViewProjectionMatrix
+      Time
+    }
+  }
+}

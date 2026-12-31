@@ -1,0 +1,24 @@
+MaterialDef Wind {
+  MaterialParameters {
+    Color Veil
+    Color Leaf
+    Color OtherLeaf
+    Vector2 LeafForm
+    Color SunLight
+    Color SkyLight
+    Float Clouds
+    Texture2D Noise -LINEAR
+    Boolean Leaves
+  }
+  Technique {
+    VertexShader   GLSL300 GLSL150 : pop2/land3d/Wind.vert
+    FragmentShader GLSL300 GLSL150 : pop2/land3d/Wind.frag
+    WorldParameters {
+      WorldViewProjectionMatrix
+      Time
+    }
+    Defines {
+      LEAVES : Leaves
+    }
+  }
+}

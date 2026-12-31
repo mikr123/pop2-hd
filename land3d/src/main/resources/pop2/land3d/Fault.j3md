@@ -1,0 +1,21 @@
+MaterialDef Fault {
+  MaterialParameters {
+    Texture2D Noise -LINEAR
+    Texture2D Volcanic -LINEAR
+    Texture2D Faults -LINEAR
+    Vector4 Area
+    Color SunLight
+    Color SkyLight
+    Float Clouds
+    Color Soil
+  }
+  Technique {
+    VertexShader   GLSL300 GLSL150 : pop2/land3d/Fault.vert
+    FragmentShader GLSL300 GLSL150 : pop2/land3d/Fault.frag
+    WorldParameters {
+      WorldViewProjectionMatrix
+      ViewProjectionMatrix
+      Time
+    }
+  }
+}

@@ -1,0 +1,117 @@
+// Puts a point of a model in its place. Four rows of numbers belong to each model:
+// place and heading; width, height, how far it leans over, how charred it is; colour of the deity, a number of its own;
+// the swing of the legs and its change, left arm, right arm.
+attribute mat4 inInstanceData;
+
+#ifdef BENDS
+#import "pop2/land3d/Wind.glsllib"
+#endif
+
+uniform float g_Time;
+
+// PeopleModels
+const float HIP = 0.48;
+const float KNEE = 0.26;
+const float SHOULDER = 0.79;
+
+// MeshBuilder.Surface
+const float LEAVES = 5.0;
+const float FLAG = 9.0;
+const float PETAL = 10.0;
+const float TENDRIL = 12.0;
+const float FOLIAGE = 17.0;
+const float FROND = 18.0;
+
+void swing(inout vec3 p, inout vec3 n, float pivot, float angle) {
+  float c = cos(angle);
+  float s = sin(angle);
+  p.y -= pivot;
+  p.yz = vec2(p.y * c + p.z * s, p.z * c - p.y * s);
+  p.y += pivot;
+  n.yz = vec2(n.y * c + n.z * s, n.z * c - n.y * s);
+}
+
+// VultureModel
+const vec2 WING_ROOT = vec2(0.03, 0.5);
+const vec2 ELBOW = vec2(0.25, 0.5);
+
+void roll(inout vec3 p, inout vec3 n, vec2 pivot, float angle) {
+  float c = cos(angle);
+  float s = sin(angle);
+  p.xy -= pivot;
+  p.xy = vec2(p.x * c - p.y * s, p.y * c + p.x * s) + pivot;
+  n.xy = vec2(n.x * c - n.y * s, n.y * c + n.x * s);
+}
+
+// texCoord: its place on the surface, and the joint it moves with
+void setPose(inout vec3 p, inout vec3 n, vec3 texCoord, float surface) {
+  float joint = texCoord.z;
+  vec4 stand = inInstanceData[0];
+  vec4 form = inInstanceData[1];
+  vec4 limbs = inInstanceData[3];
+  if (joint > 7.5) { // (the vulture: its wings beat, all of it leans into the curve)
+    float side = p.x < 0.0 ? -1.0 : 1.0;
+    if (joint > 9.5) {
+      roll(p, n, ELBOW * vec2(side, 1.0), side * limbs.y);
+    }
+    if (joint > 8.5) {
+      roll(p, n, WING_ROOT * vec2(side, 1.0), side * limbs.x);
+    }
+    roll(p, n, vec2(0.0, 0.5), limbs.z);
+  } else if (joint > 6.5) { // (the upper jaw of the fungus; TrapModels)
+    p.z += 0.30;
+    swing(p, n, 0.17, limbs.z);
+    p.z -= 0.30;
+  } else if (joint > 4.5) {
+    swing(p, n, SHOULDER, joint < 5.5 ? limbs.z : limbs.w);
+  } else if (joint > 0.5) {
+    float side = joint < 2.5 ? 1.0 : -1.0;
+    if (joint == 2.0 || joint == 4.0) {
+      swing(p, n, KNEE, -1.3 * max(0.0, side * limbs.y) - 0.35 * abs(limbs.x));
+    }
+    swing(p, n, HIP, side * limbs.x);
+  }
+  if (surface == FLAG) {
+    float wave = 7.0 * g_Time + inInstanceData[2].w;
+    p.x += 0.16 * p.z * sin(p.z * 17.0 - wave);
+    p.y -= 0.18 * p.z * p.z + 0.05 * p.z * sin(p.z * 9.0 - wave);
+    n = normalize(vec3(1.0, 0.0, -0.16 * 17.0 * p.z * cos(p.z * 17.0 - wave)));
+  }
+  if (surface == TENDRIL) { // (it grows from its root and writhes; TendrilModels)
+    float along = texCoord.y;
+    p -= n * texCoord.x * smoothstep(limbs.x - 0.10, limbs.x, along);
+    p += limbs.y * sin(vec3(17.0, 13.0, 15.0) * along + vec3(9.0, 7.0, 8.0) * g_Time + stand.x * 7.0);
+  }
+  p *= form.xyx;
+  n = normalize(n / form.xyx);
+  if (surface == LEAVES || surface == PETAL || surface == FOLIAGE || surface == FROND) {
+    float wind = sin(g_Time * 1.7 + stand.x * 2.0 + stand.z + p.y * 4.0 + p.x * 3.0);
+    p.xz += 0.012 * p.y * wind;
+  }
+  vec3 upright = p;
+  swing(p, n, 0.0, -form.z);
+  if (surface == TENDRIL) { // (its root stays in the ground when the person falls)
+    p.y += limbs.z * form.y;
+    p = mix(upright, p, smoothstep(0.16, 0.36, texCoord.y));
+  }
+  float c = cos(stand.w);
+  float s = sin(stand.w);
+  p.xz = vec2(p.x * c + p.z * s, p.z * c - p.x * s) + stand.xz;
+  n.xz = vec2(n.x * c + n.z * s, n.z * c - n.x * s);
+#ifdef BENDS
+  vec2 storm = windAt(stand.xz);
+  float force = length(storm);
+  if (force > 0.0) {
+    float high = max(p.y, 0.0);
+    float beat = dot(stand.xz, storm / force);
+    float gust = 0.78 + 0.22 * sin(3.4 * g_Time - 1.3 * beat) + 0.07 * sin(13.0 * g_Time + 3.0 * stand.x + 5.0 * stand.z);
+    float bent = 0.62 * high * high / (0.30 + high) * gust;
+    p.xz += storm * bent;
+    p.y -= 0.38 * force * bent;
+    if (surface == LEAVES || surface == FOLIAGE || surface == FROND) {
+      p.xz += 0.035 * force * high * sin(21.0 * g_Time + 9.0 * p.xz + 7.0 * p.y);
+    }
+  }
+#endif
+  p.y += stand.y;
+}

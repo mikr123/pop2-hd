@@ -1,0 +1,25 @@
+// Puts a point of a rock in its place. Numbers of each rock (Rocks.add): place and heading; size, how the ground
+// slopes (x, z), a random number; how deep it still lies in the ground, how much earth it has thrown up.
+attribute mat4 inInstanceData;
+
+// RockModels.Part
+const float SMALL_BLOCK = 1.0;
+const float RUBBLE = 2.0;
+const float EARTH = 3.0;
+
+void setRock(inout vec3 p, inout vec3 n, float part) {
+  vec4 stand = inInstanceData[0];
+  vec4 form = inInstanceData[1];
+  vec4 birth = inInstanceData[2];
+  p *= form.x;
+  float c = cos(stand.w);
+  float s = sin(stand.w);
+  p.xz = vec2(p.x * c + p.z * s, p.z * c - p.x * s);
+  n.xz = vec2(n.x * c + n.z * s, n.z * c - n.x * s);
+  if (part >= SMALL_BLOCK) { // (these lie on the ground)
+    p.y += dot(p.xz, form.yz);
+    n = normalize(n - 0.7 * vec3(form.y, 0.0, form.z) * n.y);
+  }
+  p.y -= part >= RUBBLE ? 0.12 * (1.0 - birth.y) : part >= SMALL_BLOCK ? 0.35 * birth.x : birth.x;
+  p += stand.xyz;
+}

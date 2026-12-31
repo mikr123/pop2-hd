@@ -107,12 +107,12 @@ public final class Bloom {
   private static GlowKey getGlowKey(List<Item> noted, int noteTick, double seconds) {
     final List<Integer> versions = new ArrayList<>();
     for (final Item item : noted) {
-      versions.add(item.picture.getVersion());
+      versions.add(item.picture().getVersion());
     }
     final List<Double> gains = new ArrayList<>();
     for (int kindIndex = 0; kindIndex < KINDS.length; kindIndex++) {
       final String kind = KINDS[kindIndex];
-      final boolean present = noted.stream().anyMatch(item -> item.kind.equals(kind));
+      final boolean present = noted.stream().anyMatch(item -> item.kind().equals(kind));
       gains.add(present ? getGain(kindIndex, noteTick, seconds) : 0.0); // (a kind without parts adds nothing)
     }
     return new GlowKey(noted, versions, gains);
@@ -240,8 +240,9 @@ public final class Bloom {
     for (int kindIndex = 0; kindIndex < KINDS.length; kindIndex++) {
       final List<PlacedPart> mine = new ArrayList<>();
       for (final Item item : noted) {
-        if (item.kind.equals(KINDS[kindIndex])) {
-          final ShrunkKey key = new ShrunkKey(item.picture, item.picture.getVersion(), item.rows, WHITE[kindIndex]);
+        if (item.kind().equals(KINDS[kindIndex])) {
+          final ShrunkKey key =
+              new ShrunkKey(item.picture(), item.picture().getVersion(), item.rows(), WHITE[kindIndex]);
           Picture shrunk = shrunkNow.get(key);
           if (shrunk == null) {
             shrunk = shrunkParts.get(key);
@@ -250,7 +251,7 @@ public final class Bloom {
             }
             shrunkNow.put(key, shrunk);
           }
-          mine.add(new PlacedPart(shrunk, Math.floorDiv(item.x, QUARTER), Math.floorDiv(item.y, QUARTER)));
+          mine.add(new PlacedPart(shrunk, Math.floorDiv(item.x(), QUARTER), Math.floorDiv(item.y(), QUARTER)));
         }
       }
       placed.add(mine);
@@ -310,9 +311,9 @@ public final class Bloom {
    * The part at a quarter of its size (white: its shape in white on black, without alpha).
    */
   private static Picture shrinkPart(Item item, boolean white) {
-    final Picture picture = item.picture;
+    final Picture picture = item.picture();
     final int width = picture.getWidth();
-    final int height = item.rows >= 0 ? Math.min(item.rows, picture.getHeight()) : picture.getHeight();
+    final int height = item.rows() >= 0 ? Math.min(item.rows(), picture.getHeight()) : picture.getHeight();
     final int[] source = new int[width * height];
     final int[] pixels = picture.getPixels();
     final int stride = picture.getInnerWidth();

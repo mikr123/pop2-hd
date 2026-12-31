@@ -2,6 +2,7 @@ package pop2.gfx;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 import pop2.logic.Bits;
 import pop2.logic.Cell;
 import pop2.logic.CellPoint;
@@ -12,6 +13,7 @@ import pop2.logic.GameState;
 import pop2.logic.ObjectFlag;
 import pop2.logic.ObjectKind;
 import pop2.logic.ObjectState;
+import pop2.logic.Position;
 import pop2.logic.TileShape;
 import pop2.logic.Walker;
 
@@ -35,8 +37,6 @@ public final class ViewRender {
 
   private ViewRender() {
   }
-
-  static final int MAP_CELLS = 64;
 
   /**
    * Logic units that start at the corner of the picture.
@@ -341,10 +341,22 @@ public final class ViewRender {
   /**
    * The program's extensions of CellObjects: glow receives the glowing parts, glowHome is the deity whose settlements
    * glow softly (0: none), shift the screen offsets of moving records, flagPhase the flags' picture (null: tick &amp;
-   * 1).
+   * 1), feet receives for each picture where it stands (null: not needed), defenders who has no picture as that of the
+   * attacker shows both, engine shows the land in 3D (null: none).
    */
   public record Extras(
-      List<Glow> glow, int glowHome, java.util.Map<GameObject, PixelOffset> shift, Integer flagPhase) {}
+      List<Glow> glow,
+      int glowHome,
+      java.util.Map<GameObject, PixelOffset> shift,
+      Integer flagPhase,
+      List<LandScene.Foot> feet,
+      List<LandScene.Foot> defenders,
+      LandEngine engine) {
+
+    boolean isShownByEngine(Supplier<LandScene.Body> body) {
+      return engine != null && engine.isModelled(body.get());
+    }
+  }
 
   /**
    * A part of the picture that is to glow (see Bloom): its entry in the drawing list and its kind ("fire", "lava",
@@ -439,14 +451,13 @@ public final class ViewRender {
     for (final CellPoint cell : cells) {
       final int x = cell.x();
       final int y = cell.y();
-      if (!(0 <= x && x < MAP_CELLS && 0 <= y && y < MAP_CELLS)) {
+      if (!(0 <= x && x < Position.MAP_CELLS && 0 <= y && y < Position.MAP_CELLS)) {
         continue;
       }
-      GameObject object = gameState.getLandMap().getCell(y * MAP_CELLS + x).getFirstObject();
+      GameObject object = gameState.getLandMap().getCell(y * Position.MAP_CELLS + x).getFirstObject();
       int guard = 0;
       while (object.isExisting() && guard < 64) {
         guard++;
-        final ObjectKind kind = object.getKind();
         final int owner = object.getOwner();
         if (object instanceof Figure figure && figure.isFigure() && (owner == 1 || owner == 2)) {
           final ObjectState state = figure.getState();

@@ -29,8 +29,8 @@ import pop2.ui.Texts.Template;
 
 /**
  * Adds to the requesters of the original what only this program has, in one language: further entries and switches in
- * the game requester and GAME OPTIONS, the scenario editor of the paint mode, and the windows FIXES, CHEATS and TWO
- * PLAYER GAME.
+ * the game requester and GAME OPTIONS, the scenario editor of the paint mode, its own text in ABOUT, and the windows
+ * FIXES, CHEATS and TWO PLAYER GAME.
  */
 final class ProgramRequesters {
 
@@ -78,6 +78,15 @@ final class ProgramRequesters {
   private static final int FRAME_RATE_ROW = 16;
 
   /**
+   * As before, with the entries LAND and DRAG LAND (when the engine for them is there) in two more lines below FRAME
+   * RATE.
+   */
+  static final String LAND_SUFFIX = "_3D";
+
+  private static final int LAND_ROW = FRAME_RATE_ROW + 1;
+  private static final int DRAG_LAND_ROW = LAND_ROW + 1;
+
+  /**
    * The lines of the game requester that get a switch or an entry of the program: SMOOTH and the language, TOOLTIPS and
    * CHEATS, FIXES and BLOOM EFFECTS.
    */
@@ -98,6 +107,7 @@ final class ProgramRequesters {
    */
   private static final String PAINT = "paint";
 
+  private static final String ABOUT = "about";
   private static final String GAME = "game";
   private static final String OPTIONS = "options";
   private static final String GAME_VIEW = "game_view";
@@ -117,6 +127,16 @@ final class ProgramRequesters {
    * The row of LOAD GAME / SAVE GAME in the game requester: its second check box starts the right-hand entries.
    */
   private static final int LOAD_SAVE_ROW = 9;
+
+  private static final int ABOUT_TITLE_ROW = 2;
+
+  /**
+   * The texts of ABOUT below its title and the rows they are in.
+   */
+  private static final Map<Integer, String> ABOUT_ROWS =
+      Map.of(4, "about.designed", 5, "about.designed.2", 6, "about.designed.3", 8, "about.pc", 9, "about.pc.2");
+
+  private static final int ABOUT_MARGIN = 2;
 
   /**
    * A switch in front of its name.
@@ -167,6 +187,9 @@ final class ProgramRequesters {
     if (templates.containsKey(PAINT)) {
       addScenarioEditor(templates.get(PAINT));
     }
+    if (templates.containsKey(ABOUT)) {
+      writeAbout(templates.get(ABOUT));
+    }
     if (templates.containsKey(GAME)) {
       addViewEntry(templates.get(GAME));
     }
@@ -203,6 +226,21 @@ final class ProgramRequesters {
     rows.addAll(
         rows.size() - 1, List.of(framed(event, inner), framed(concat(time, command), inner), framed(target, inner)));
     templates.put("paint_scen", paint.withRows(rows));
+  }
+
+  /**
+   * ABOUT names this program and the makers of the original instead of carrying the original's trademark.
+   */
+  private void writeAbout(Template about) {
+    final List<byte[]> rows = split(about.text());
+    final byte[] titleRow = rows.get(ABOUT_TITLE_ROW);
+    rows.set(ABOUT_TITLE_ROW, framedLike(titleRow, padCenter(word("about.title"), titleRow.length - 2)));
+    ABOUT_ROWS.forEach(
+        (index, name) -> {
+          final byte[] row = rows.get(index);
+          rows.set(index, framedLike(row, padRight(concat(spaces(ABOUT_MARGIN), word(name)), row.length - 2)));
+        });
+    templates.put(ABOUT, about.withRows(rows));
   }
 
   /**
@@ -277,7 +315,7 @@ final class ProgramRequesters {
 
   /**
    * For each of the requesters with the language entry (in the window only): HIGH RES in the line of VIEW (only when
-   * hi-res pictures were found), GPU ACCELERATED in the line of I AM, and with it FRAME RATE.
+   * hi-res pictures were found), GPU ACCELERATED in the line of I AM, and with it FRAME RATE, LAND and DRAG LAND.
    */
   private void addWindowSwitches() {
     for (final String name : findNames(WITH_LANGUAGE)) {
@@ -288,6 +326,9 @@ final class ProgramRequesters {
     }
     for (final String name : findNames(".*" + GPU_SUFFIX)) {
       addFrameRate(name);
+    }
+    for (final String name : findNames(".*" + FRAME_RATE_SUFFIX)) {
+      addLand(name);
     }
   }
 
@@ -339,6 +380,17 @@ final class ProgramRequesters {
       rows.add(FRAME_RATE_ROW, framedLike(empty, padRight(entry, empty.length - 2)));
       templates.put(name + FRAME_RATE_SUFFIX, base.withRows(rows));
     }
+  }
+
+  private void addLand(String name) {
+    final Template base = templates.get(name);
+    final List<byte[]> rows = split(base.text());
+    final byte[] empty = rows.get(EMPTY_ROW);
+    final byte[] entry = concat(entryStart, word("land"), toLatin1(" \u00a0"));
+    rows.add(LAND_ROW, framedLike(empty, padRight(entry, empty.length - 2)));
+    final byte[] dragEntry = concat(spaces(leftWidth), TOGGLE, word("dragLand"));
+    rows.add(DRAG_LAND_ROW, framedLike(empty, padRight(dragEntry, empty.length - 2)));
+    templates.put(name + LAND_SUFFIX, base.withRows(rows));
   }
 
   /**

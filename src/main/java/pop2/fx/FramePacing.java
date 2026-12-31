@@ -16,6 +16,11 @@ final class FramePacing {
    */
   private static final String PULSE_PROPERTY = "javafx.animation.framerate";
 
+  /**
+   * Whether JavaFX waits for the screen before it shows a picture (read when it starts).
+   */
+  private static final String WAIT_PROPERTY = "prism.vsync";
+
   private static final double NANOS_PER_SECOND = 1e9;
 
   /**
@@ -60,6 +65,17 @@ final class FramePacing {
     final int rate = findScreenRate();
     if (rate > Settings.DEFAULT_FRAME_RATE) {
       System.setProperty(PULSE_PROPERTY, String.valueOf(rate));
+    }
+  }
+
+  /**
+   * Before JavaFX starts, for the land in 3D: JavaFX would wait for the screen while the graphics card is busy with the
+   * land, miss every second picture of the screen that way and halve the frame rate. Without waiting nothing tears, as
+   * Windows puts the picture on the screen as a whole.
+   */
+  static void doNotWaitForScreen() {
+    if (System.getProperty(WAIT_PROPERTY) == null) {
+      System.setProperty(WAIT_PROPERTY, "false");
     }
   }
 

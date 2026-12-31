@@ -1,0 +1,15 @@
+// Bright light fades softly into white, as on film (the curve of Krzysztof Narkowicz for ACES).
+const float EXPOSURE = 0.72;
+
+vec3 toFilm(vec3 light) {
+  light *= EXPOSURE;
+  return clamp(light * (2.51 * light + 0.03) / (light * (2.43 * light + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// The light that toFilm and the screen turn into this colour (sRGB): so the original's pictures keep theirs.
+vec3 fromPicture(vec3 colour) {
+  vec3 film = mix(pow((colour + 0.055) / 1.055, vec3(2.4)), colour / 12.92, vec3(lessThan(colour, vec3(0.04045))));
+  vec3 a = 2.51 - 2.43 * film;
+  vec3 b = 0.03 - 0.59 * film;
+  return (sqrt(b * b + 0.56 * a * film) - b) / (2.0 * a) / EXPOSURE;
+}

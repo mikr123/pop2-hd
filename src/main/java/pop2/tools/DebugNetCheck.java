@@ -129,16 +129,16 @@ public final class DebugNetCheck {
         joiner.getCurrentTick(),
         millis,
         host.getCurrentTick() * 1000.0 / millis,
-        hostPlayer.commands,
-        joinPlayer.commands,
+        hostPlayer.getCommands(),
+        joinPlayer.getCommands(),
         java.util.Arrays.toString(host.getRollbackDebugCounts()),
         java.util.Arrays.toString(joiner.getRollbackDebugCounts()),
-        hostPlayer.waits,
-        joinPlayer.waits,
+        hostPlayer.getWaits(),
+        joinPlayer.getWaits(),
         host.getRoundTripMillis(),
         joiner.getRoundTripMillis(),
-        relay.forwarded,
-        relay.dropped,
+        relay.getForwarded(),
+        relay.getDropped(),
         same ? "SAME" : "DIFFERENT",
         host.getMismatchTick(),
         joiner.getMismatchTick(),
@@ -253,6 +253,14 @@ public final class DebugNetCheck {
         Thread.currentThread().interrupt();
       }
     }
+
+    private int getCommands() {
+      return commands;
+    }
+
+    private int getWaits() {
+      return waits;
+    }
   }
 
   /**
@@ -342,6 +350,14 @@ public final class DebugNetCheck {
       } catch (IOException | InterruptedException failure) {
         running.set(false);
       }
+    }
+
+    private int getForwarded() {
+      return forwarded;
+    }
+
+    private int getDropped() {
+      return dropped;
     }
   }
 }

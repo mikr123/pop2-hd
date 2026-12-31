@@ -1,7 +1,9 @@
 package pop2.gfx;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import pop2.gfx.ViewRender.Draw;
 import pop2.logic.Figure;
 import pop2.logic.GameObject;
@@ -111,13 +113,41 @@ final class PictureParts {
    * settlement is.
    */
   private FramePart raiseFlag(Figure settlement, FramePart placeholder) {
+    final int missing = FLAG_POLE - getFlagHeight(settlement);
+    final int owner = Math.max(settlement.getOwner(), 1);
+    return new FramePart(placeholder.dx(), placeholder.dy() + missing, FLAG_SPRITE + flagPhase + 2 * (owner - 1));
+  }
+
+  private int getFlagHeight(Figure settlement) {
     final int size = settlement.getSubtype();
     final int known = size < gameData.getBuildingCapacity().length ? gameData.getBuildingCapacity()[size] : 0;
     final int capacity = known == 0 ? SMALLEST_CAPACITY : known;
     final long people = Math.min(settlement.getPeople(), capacity * 65536L - 1);
-    final int missing = FLAG_POLE - (int) Math.min(FLAG_POLE, people / capacity);
-    final int owner = Math.max(settlement.getOwner(), 1);
-    return new FramePart(placeholder.dx(), placeholder.dy() + missing, FLAG_SPRITE + flagPhase + 2 * (owner - 1));
+    return (int) Math.min(FLAG_POLE, people / capacity);
+  }
+
+  /**
+   * How full a settlement is by the height of its flag (0 to 1).
+   */
+  double getFullness(Figure settlement) {
+    return (double) getFlagHeight(settlement) / FLAG_POLE;
+  }
+
+  /**
+   * What the overlay and the marks tell of a walker or settlement.
+   */
+  Set<LandScene.Mark> findMarks(Figure figure) {
+    final Set<LandScene.Mark> marks = EnumSet.noneOf(LandScene.Mark.class);
+    if ((figure.getFlags() & (MARK_SETTLEMENT | MARK_WALKER)) != 0) {
+      marks.add(LandScene.Mark.LEADER);
+    }
+    if (figure == queried) {
+      marks.add(LandScene.Mark.QUERIED);
+    }
+    if (figure.isFlag(ObjectFlag.OVERLAY)) {
+      marks.add(LandScene.Mark.PLAGUED);
+    }
+    return marks;
   }
 
   /**

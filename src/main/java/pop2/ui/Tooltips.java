@@ -142,7 +142,7 @@ public final class Tooltips {
   }
 
   /**
-   * The lines for an entry of the main menu (its name as in MainMenuPage).
+   * The lines for an entry of the main menu (its name as in MenuEntry).
    */
   static List<TooltipLine> getMenuLines(String entry) {
     return getNumberedLines("tip.menu." + entry);

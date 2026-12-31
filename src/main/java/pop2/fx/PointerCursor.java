@@ -43,11 +43,19 @@ final class PointerCursor {
     node.setCursor(picture == null ? Cursor.DEFAULT : createCursor(picture, scale));
   }
 
+  /**
+   * Gives the node another pointer (null: the system's) instead of the game's.
+   */
+  void replace(Node node, Cursor cursor) {
+    lastPicture = null;
+    node.setCursor(cursor);
+  }
+
   private Cursor createCursor(Picture picture, double scale) {
     final int width = Math.max(1, (int) Math.round(picture.getWidth() * scale));
     final int height = Math.max(1, (int) Math.round(picture.getHeight() * scale));
     final WritableImage image = new WritableImage(width, height);
-    final int[] pixels = app.getPointerPixels(picture, width, height);
+    final int[] pixels = app.getScaledPixels(picture, width, height);
     image.getPixelWriter().setPixels(0, 0, width, height, PixelFormat.getIntArgbInstance(), pixels, 0, width);
     return new ImageCursor(image, 0, 0);
   }

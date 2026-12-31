@@ -95,7 +95,7 @@ final class WeatherEffects {
     if (cloud == null) {
       return false;
     }
-    if (hasBolts(cloud)) {
+    if (isFlashing(cloud)) {
       return false;
     }
     final Cloud cloudDetail = cloud.getDetail(Cloud.class);
@@ -190,7 +190,7 @@ final class WeatherEffects {
         && effect.getDetail(Bolt.class).getCloud() == cloud;
   }
 
-  private boolean hasBolts(Effect cloud) {
+  private boolean isFlashing(Effect cloud) {
     for (final Effect effect : gameState.getEffects()) {
       if (isBoltOf(effect, cloud)) {
         return true;
@@ -583,7 +583,7 @@ final class WeatherEffects {
       final int nextX = other.getExactX() + dx;
       final int nextY = other.getExactY() + dy;
       if (Position.isFineOffMap(nextX) || Position.isFineOffMap(nextY)) {
-        if (!gameState.getMagnets().contains(other.getAddress())) {
+        if (!gameState.getMagnets().isCovering(other.getAddress())) {
           context.killOrReleaseRecord(other, false);
         }
         break;

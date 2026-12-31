@@ -40,6 +40,15 @@ final class GameWindow {
   private final StartOptions options;
   private final PictureLayer base;
   private final PictureLayer overlay;
+  private final TitleScreen title;
+  private final JudgementScreen judgement;
+
+  /**
+   * The palette of the paint mode on the game screen, and the requesters over everything.
+   */
+  private final TabletLayer palette;
+
+  private final TabletLayer tablets;
   private final Text status = new Text();
   private final StackPane root = new StackPane();
   private final Scene scene = new Scene(root, WIDTH, HEIGHT, Color.BLACK);
@@ -56,7 +65,14 @@ final class GameWindow {
     final GpuRenderer renderer = new GpuRenderer();
     base = new PictureLayer(renderer);
     overlay = new PictureLayer(renderer);
-    mouse = new WindowMouse(app, base, overlay);
+    title = new TitleScreen(app);
+    judgement = new JudgementScreen(app);
+    app.setJudgementShown(judgement.isAvailable());
+    final TabletPainter painter = new TabletPainter(app);
+    palette = new TabletLayer(painter);
+    tablets = new TabletLayer(painter);
+    app.setSheetsShown(painter.isAvailable());
+    mouse = new WindowMouse(app, base, overlay, title, tablets);
     tooltip = new TooltipBox(app, mouse);
     pointer = new PointerCursor(app);
     clock = new GameClock(app);
@@ -76,7 +92,8 @@ final class GameWindow {
       layer.fitInto(root.widthProperty(), pictureHeight);
       root.getChildren().addAll(layer.getNodes());
     }
-    root.getChildren().addAll(status, tooltip.getNode());
+    root.getChildren()
+        .addAll(title.getNode(), judgement.getNode(), palette.getNode(), tablets.getNode(), status, tooltip.getNode());
     root.setStyle("-fx-background-color: black;");
   }
 
@@ -114,11 +131,31 @@ final class GameWindow {
     app.getScreen().followWorldType();
     fitDisplay();
     draw(nowNanos);
-    if (app.getSettings().isSystemPointer()) {
-      pointer.update(root, mouse.getPictureScale());
-    }
-    status.setText(debugFrameTimes.getLine() + StatusLine.create(app));
+    title.update(root.getWidth(), root.getHeight(), mouse.getX(), mouse.getY());
+    judgement.update(root.getWidth(), root.getHeight(), nowNanos / NANOS_PER_SECOND);
+    palette.showOn(app.getPaletteSheet(), base, app.getBase(), mouse.getX(), mouse.getY());
+    tablets.showInWindow(app.getMenuSheet(), root.getWidth(), root.getHeight(), mouse.getX(), mouse.getY());
+    updatePointer();
+    // (on the painting only what the player has to know)
+    status.setText((isPainted() ? "" : debugFrameTimes.getLine()) + StatusLine.create(app));
     tooltip.update(root.getWidth(), root.getHeight(), nowNanos / NANOS_PER_SECOND);
+  }
+
+  /**
+   * Whether a menu is shown in the painted look.
+   */
+  private boolean isPainted() {
+    return title.isShown() || judgement.isShown() || tablets.isShown();
+  }
+
+  private void updatePointer() {
+    if (isPainted()) {
+      pointer.replace(root, title.getCursor());
+    } else if (app.getSettings().isSystemPointer()) {
+      pointer.update(root, mouse.getPictureScale());
+    } else {
+      pointer.replace(root, null); // (the game draws its own)
+    }
   }
 
   /**

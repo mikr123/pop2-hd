@@ -1,0 +1,36 @@
+MaterialDef House {
+  MaterialParameters {
+    Color SunLight
+    Color SkyLight
+    Float Clouds
+    Float Snow
+    Vector3 ToSun
+    Int StormCount
+    Vector4Array Storms
+    Vector4Array Flashes
+    Texture2D Noise -LINEAR
+    Texture2D Skin
+  }
+  Technique {
+    VertexShader   GLSL300 GLSL150 : pop2/land3d/House.vert
+    FragmentShader GLSL300 GLSL150 : pop2/land3d/House.frag
+    WorldParameters {
+      WorldViewProjectionMatrix
+      Time
+    }
+  }
+  Technique PreShadow {
+    VertexShader   GLSL300 GLSL150 : pop2/land3d/HouseShadow.vert
+    FragmentShader GLSL300 GLSL150 : pop2/land3d/ModelShadow.frag
+    WorldParameters {
+      WorldViewProjectionMatrix
+    }
+    RenderState {
+      FaceCull Off
+      DepthTest On
+      DepthWrite On
+      PolyOffset 5 3
+      ColorWrite Off
+    }
+  }
+}

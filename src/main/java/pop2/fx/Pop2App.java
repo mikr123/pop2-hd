@@ -18,7 +18,7 @@ import pop2.ui.App;
  * GAME OPTIONS; Esc on the screens closes them (in the main menu it ends the program).
  *
  * <p>usage: Pop2App [--game-dir DIR] [SAVE.GAM | --level N] [--menu] [--colosseum] [--original] [--no-system-pointer]
- * [--no-smooth] [--no-bloom] [--no-tooltips] [--fix N,N|all] [--nofix N,N] [--all-fixes] [--nosound]
+ * [--no-smooth] [--no-3d] [--no-bloom] [--no-tooltips] [--fix N,N|all] [--nofix N,N] [--all-fixes] [--nosound]
  * [--sound-one-channel] [--highres-sound DIR] [--no-highres-sound] [--soundlog] [--highres DIR] [--no-highres]
  */
 public final class Pop2App extends Application {
@@ -35,6 +35,9 @@ public final class Pop2App extends Application {
 
   public static void main(String[] args) {
     FramePacing.setPulseToScreenRate(); // (before JavaFX starts)
+    if (!StartOptions.of(List.of(args)).isGiven("--no-3d")) {
+      FramePacing.doNotWaitForScreen();
+    }
     launch(Pop2App.class, args);
   }
 
@@ -82,12 +85,13 @@ public final class Pop2App extends Application {
   }
 
   /**
-   * The program ends (window closed, QUIT TO DOS): the other computer of a two-player game is told at once.
+   * The program ends (window closed, QUIT TO DESKTOP): the other computer of a two-player game is told at once.
    */
   @Override
   public void stop() {
     if (app != null) {
       app.leaveNetworkGame();
+      app.stopLandEngine();
     }
   }
 }

@@ -85,6 +85,13 @@ final class PictureLayer {
         (int) Math.floor(local.getY() * size.height() / Math.max(1, bounds.getHeight())));
   }
 
+  /**
+   * Where the picture lies in the window.
+   */
+  Bounds getShownArea() {
+    return view.localToScene(view.getBoundsInLocal());
+  }
+
   double getShownWidth() {
     return view.getBoundsInLocal().getWidth();
   }

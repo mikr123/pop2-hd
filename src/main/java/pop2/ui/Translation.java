@@ -51,7 +51,6 @@ final class Translation {
           Map.entry('«', Sign.SLIDER_START),
           Map.entry('≈', Sign.SLIDER_MIDDLE),
           Map.entry('»', Sign.SLIDER_END),
-          Map.entry('®', Sign.TRADEMARK),
           Map.entry('<', Sign.INPUT_START),
           Map.entry('>', Sign.INPUT_END),
           Map.entry('☐', Sign.CHECK_BOX),

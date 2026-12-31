@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
+import pop2.gfx.LandLook;
 import pop2.logic.Fixes;
 import pop2.text.Text;
 
@@ -73,6 +74,21 @@ public final class Settings {
    * GPU ACCELERATED: the window draws the pictures on the graphics card (GPU in PROTO.CFG; off unless switched on).
    */
   private boolean gpu;
+
+  /**
+   * LAND: the window has an engine for the looks in 3D.
+   */
+  private boolean land3dAvailable;
+
+  /**
+   * How the land is wanted (LAND3D in PROTO.CFG).
+   */
+  private LandLook landLook = LandLook.NATURAL;
+
+  /**
+   * DRAG LAND: a held mouse button levels the land it passes (DRAGLAND in PROTO.CFG; off unless switched on).
+   */
+  private boolean dragLand;
 
   /**
    * The frame rate: pictures per second the window draws at most, or SCREEN_FRAME_RATE (FPS in PROTO.CFG).
@@ -181,6 +197,44 @@ public final class Settings {
 
   void switchGpu() {
     gpu = !gpu;
+  }
+
+  void setLand3dAvailable(boolean available) {
+    land3dAvailable = available;
+  }
+
+  boolean isLand3dAvailable() {
+    return land3dAvailable;
+  }
+
+  /**
+   * The land is drawn in 3D: available and switched on. It needs the graphics card, so it implies GPU ACCELERATED.
+   */
+  boolean isLand3dOn() {
+    return getLandLook() != LandLook.CLASSIC;
+  }
+
+  LandLook getLandLook() {
+    return land3dAvailable ? landLook : LandLook.CLASSIC;
+  }
+
+  void switchLandLook() {
+    if (land3dAvailable) {
+      landLook = landLook.next();
+    }
+  }
+
+  /**
+   * The land is levelled by dragging: only with a look in 3D, the classic one keeps to clicks.
+   */
+  boolean isDragLandOn() {
+    return dragLand && isLand3dOn();
+  }
+
+  void switchDragLand() {
+    if (isLand3dOn()) {
+      dragLand = !dragLand;
+    }
   }
 
   /**
@@ -319,6 +373,8 @@ public final class Settings {
     text.append("LANG=").append(Text.getLanguage().getCode()).append('\n'); // (the language of the texts)
     text.append("HIGHRES=").append(toOnOff(highRes)).append('\n'); // (hi-res pictures shown)
     text.append("GPU=").append(toOnOff(gpu)).append('\n'); // (drawn on the graphics card)
+    text.append("LAND3D=").append(landLook.getCode()).append('\n');
+    text.append("DRAGLAND=").append(toOnOff(dragLand)).append('\n');
     text.append("FPS=").append(frameRate == SCREEN_FRAME_RATE ? "SCREEN" : String.valueOf(frameRate)).append('\n');
     Files.writeString(file, text.toString());
   }
@@ -383,6 +439,8 @@ public final class Settings {
       case "SMOOTH" -> smooth = on;
       case "HIGHRES" -> highRes = on;
       case "GPU" -> gpu = on;
+      case "LAND3D" -> landLook = LandLook.ofCode(value);
+      case "DRAGLAND" -> dragLand = value.equals("ON");
       case "FPS" -> frameRate = parseFrameRate(value, frameRate);
       case "TOOLTIPS" -> tooltips = tooltipsAvailable && on;
       case "PCSPEED" -> {

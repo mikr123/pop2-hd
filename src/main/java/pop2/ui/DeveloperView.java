@@ -15,6 +15,7 @@ import pop2.logic.Game;
 import pop2.logic.GameObject;
 import pop2.logic.GameState;
 import pop2.logic.Player;
+import pop2.logic.Position;
 import pop2.logic.SpecialCode;
 import pop2.text.Text;
 
@@ -62,6 +63,8 @@ final class DeveloperView {
   private boolean showMarkers;
 
   private final GameScreen screen;
+  private final MapView mapView;
+  private final DeveloperScene scene;
   private final Game game;
   private final GameState gameState;
   private final Path gameDir;
@@ -69,6 +72,8 @@ final class DeveloperView {
 
   DeveloperView(GameScreen screen, Path gameDir, DeveloperHost host) {
     this.screen = screen;
+    mapView = screen.getMapView();
+    scene = screen.getDeveloperScene();
     this.game = screen.getGame();
     this.gameState = screen.getGameState();
     this.gameDir = gameDir;
@@ -150,8 +155,8 @@ final class DeveloperView {
       developerPicture = new Picture(screenWidth, screenHeight);
     }
     final Picture target = developerPicture;
-    screen.setDeveloperAnchorX((screenWidth - 64 * screen.getViewSize()) / 2 + (screen.getViewSize() - 1) * 32);
-    screen.drawDeveloper(target);
+    scene.centre(screenWidth);
+    scene.draw(target);
     if (showMarkers) {
       drawMarkers(target);
     }
@@ -255,8 +260,8 @@ final class DeveloperView {
    */
   private void drawMarkers(Picture target) {
     final int mapCells = pop2.logic.Position.MAP_CELLS;
-    for (int cellY = screen.getOriginY(); cellY < screen.getOriginY() + screen.getViewSize(); cellY++) {
-      for (int cellX = screen.getOriginX(); cellX < screen.getOriginX() + screen.getViewSize(); cellX++) {
+    for (int cellY = mapView.getOriginY(); cellY < mapView.getOriginY() + mapView.getSize(); cellY++) {
+      for (int cellX = mapView.getOriginX(); cellX < mapView.getOriginX() + mapView.getSize(); cellX++) {
         if (cellX < 0 || cellX >= mapCells || cellY < 0 || cellY >= mapCells) {
           continue;
         }
@@ -274,15 +279,11 @@ final class DeveloperView {
    * magnets grey.
    */
   private void drawMarker(Picture target, GameObject record, int cellX, int cellY) {
-    final double fineX = cellX - screen.getOriginX() + record.getFineX() / 256.0;
-    final double fineY = cellY - screen.getOriginY() + record.getFineY() / 256.0;
-    final int x = (int) (screen.getDeveloperAnchorX() + 32 + (fineX - fineY) * 32);
+    final double fineX = cellX - mapView.getOriginX() + record.getFineX() / 256.0;
+    final double fineY = cellY - mapView.getOriginY() + record.getFineY() / 256.0;
+    final int x = (int) (scene.getAnchorX() + 32 + (fineX - fineY) * 32);
     final int y =
-        (int)
-            (screen.getDeveloperAnchorY()
-                + 16
-                + (fineX + fineY) * 16
-                - 16 * (game.getWorld().getLevel(cellX, cellY) + 1));
+        (int) (scene.getAnchorY() + 16 + (fineX + fineY) * 16 - 16 * (game.getWorld().getLevel(cellX, cellY) + 1));
     final int owner = record.getOwner();
     final int colour =
         record instanceof Figure
@@ -309,10 +310,10 @@ final class DeveloperView {
     final int cellX = Math.floorDiv(2 * down + across, 2);
     final int cellY = Math.floorDiv(2 * down - across, 2);
     if (0 <= cellX && cellX < 64 && 0 <= cellY && cellY < 64) {
-      screen.moveViewTo(cellX - screen.getViewSize() / 2, cellY - screen.getViewSize() / 2);
+      mapView.moveTo(cellX - mapView.getSize() / 2, cellY - mapView.getSize() / 2);
       return;
     }
-    final CellPoint point = screen.pickDeveloperPoint(x, y);
+    final CellPoint point = scene.pickPoint(x, y);
     if (point == null) {
       return;
     }
@@ -390,9 +391,9 @@ final class DeveloperView {
         return true;
       }
       case "LEFT", "RIGHT", "UP", "DOWN" -> {
-        screen.moveViewTo(
-            screen.getOriginX() + (name.equals("LEFT") ? -1 : name.equals("RIGHT") ? 1 : 0),
-            screen.getOriginY() + (name.equals("UP") ? -1 : name.equals("DOWN") ? 1 : 0));
+        mapView.moveTo(
+            mapView.getOriginX() + (name.equals("LEFT") ? -1 : name.equals("RIGHT") ? 1 : 0),
+            mapView.getOriginY() + (name.equals("UP") ? -1 : name.equals("DOWN") ? 1 : 0));
         return true;
       }
       case "s" -> {
@@ -459,14 +460,14 @@ final class DeveloperView {
       game.queueCommand(
           human,
           command,
-          Math.min(screen.getOriginX() + screen.getViewSize() / 2, 63),
-          Math.min(screen.getOriginY() + screen.getViewSize() / 2, 63));
+          Math.min(mapView.getOriginX() + mapView.getSize() / 2, 63),
+          Math.min(mapView.getOriginY() + mapView.getSize() / 2, 63));
       screen.setMessage(Text.format("dev.maggie", Game.getEffectLabel(command)));
       return true;
     }
     if (gameState.getSpecialCodes().isOn(SpecialCode.OBLIVIOUS) && name.equals("F9")) {
       game.queueCommand(
-          human, Command.ADD_MANA, Bits.unsignedByte(Controls.OBLIVIOUS_MANA), Controls.OBLIVIOUS_MANA / 256);
+          human, Command.ADD_MANA, Bits.unsignedByte(GameKeys.OBLIVIOUS_MANA), GameKeys.OBLIVIOUS_MANA / 256);
       screen.setMessage(Text.get("dev.oblivious"));
       return true;
     }
@@ -504,9 +505,7 @@ final class DeveloperView {
     try {
       gameState
           .getScreen()
-          .setView(
-              screen.getOriginX() + (screen.getViewSize() - 8) / 2,
-              screen.getOriginY() + (screen.getViewSize() - 8) / 2);
+          .setView(mapView.getOriginX() + mapView.getBorder(), mapView.getOriginY() + mapView.getBorder());
       Files.write(path, gameState.toSavedGame());
     } catch (IOException failure) {
       return "(" + failure.getMessage() + ")";
@@ -518,7 +517,7 @@ final class DeveloperView {
    * The largest height step between neighbouring corners (should be at most 1).
    */
   private int getMaxNeighbourStep() {
-    game.getWorld().updateHeightsFromCells(0, 0, 64, 64);
+    game.getWorld().updateHeightsFromCells(0, 0, Position.MAP_CELLS, Position.MAP_CELLS);
     int worst = 0;
     final int[][] steps = {{1, 0}, {0, 1}, {1, 1}, {1, -1}};
     for (int y = 0; y <= 64; y++) {

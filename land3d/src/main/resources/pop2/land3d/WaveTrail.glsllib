@@ -1,0 +1,20 @@
+uniform bool m_Flooded;
+uniform sampler2D m_WaveTrail;
+
+// WaveTrail
+const float TRAIL_POINTS = 257.0;
+const float TRAIL_POINTS_PER_CELL = 4.0;
+
+// How much foam a tidal wave has left at a place, and how wet the land is.
+vec2 getWaveTrail(vec2 p) {
+  return m_Flooded ? textureLod(m_WaveTrail, (p * TRAIL_POINTS_PER_CELL + 0.5) / TRAIL_POINTS, 0.0).ra : vec2(0.0);
+}
+
+// Foam that tears into threads and islands the less of it there is.
+float getLace(vec2 p, float much, float time) {
+  vec2 bent = p + 0.35 * vec2(noise(p * 1.3 + 0.12 * time), noise(p * 1.3 + 31.0 - 0.10 * time));
+  float threads = 1.0 - abs(2.0 * layeredNoise(bent * 2.3) - 1.0);
+  threads = max(threads, 0.96 - 1.1 * abs(2.0 * layeredNoise(bent * 5.1 + 9.0) - 1.0));
+  float least = mix(1.0, 0.70, much);
+  return smoothstep(least, least + 0.20, threads) * smoothstep(0.0, 0.15, much);
+}

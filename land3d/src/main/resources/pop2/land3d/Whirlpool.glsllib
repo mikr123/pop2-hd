@@ -1,0 +1,92 @@
+// Whirlpools.MOST
+const int MOST_POOLS = 8;
+uniform int m_PoolCount;
+// x, z, strength, a number of its own
+uniform vec4 m_Pools[MOST_POOLS];
+
+// The shape of the funnel in cells, as in Whirlpools.
+const float POOL_RADIUS = 2.6;
+const float POOL_DEPTH = 1.9;
+const float POOL_CORE = 0.20;
+
+// How far along the ground the eye's ray gets while it sinks by 1 (SceneCamera.TO_EYE).
+const vec2 RAY_ALONG = vec2(1.2247);
+
+const float WINDING = 2.3;
+const float POOL_SPIN = 1.25;
+
+// How deep the water lies below the sea there.
+float poolDepth(float away, float strength) {
+  return strength * POOL_DEPTH * POOL_CORE / (away * away + POOL_CORE)
+      * (1.0 - smoothstep(0.35 * POOL_RADIUS, POOL_RADIUS, away));
+}
+
+// The whirlpool whose surface the eye sees through this point of the sea; strength 0: none.
+vec4 findPool(vec2 p) {
+  vec4 found = vec4(0.0);
+  float nearest = POOL_RADIUS;
+  for (int index = 0; index < MOST_POOLS; index++) {
+    if (index >= m_PoolCount) {
+      break;
+    }
+    float away = distance(p, m_Pools[index].xy);
+    if (away < nearest) {
+      nearest = away;
+      found = m_Pools[index];
+    }
+  }
+  return found;
+}
+
+// Where the ray that enters the sea at p meets the funnel: the place beside its middle, and how deep it is.
+vec3 enterPool(vec2 p, vec4 pool) {
+  vec2 beside = p - pool.xy;
+  float above = 0.0;
+  float below = POOL_DEPTH;
+  const float STEPS = 24.0;
+  for (float step = 1.0; step <= STEPS; step += 1.0) {
+    float part = step / STEPS;
+    float deep = POOL_DEPTH * part * sqrt(part);
+    if (deep >= poolDepth(length(beside - RAY_ALONG * deep), pool.z)) {
+      below = deep;
+      break;
+    }
+    above = deep;
+  }
+  for (int halving = 0; halving < 7; halving++) {
+    float middle = 0.5 * (above + below);
+    if (middle >= poolDepth(length(beside - RAY_ALONG * middle), pool.z)) {
+      below = middle;
+    } else {
+      above = middle;
+    }
+  }
+  return vec3(beside - RAY_ALONG * below, below);
+}
+
+// Streaks that wind inwards with the water: broad arms and fine threads.
+vec2 poolStreaks(vec2 beside, float away, float number, float time) {
+  vec2 way = beside / away;
+  float far = log(away);
+  float turn = POOL_SPIN * time - WINDING * far + number * 6.0;
+  vec2 broad = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * way;
+  turn += 0.45 * time;
+  vec2 fine = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * way;
+  // (with a fixed fineness: the angle jumps between neighbouring points near the middle)
+  return vec2(
+      textureLod(m_Noise, (broad * 1.7 + vec2(0.5 * far, number * 40.0)) / NOISE_VALUES, 0.0).g,
+      textureLod(m_Noise, (fine * 5.0 + vec2(2.2 * far, number * 23.0)) / NOISE_VALUES, 0.0).g);
+}
+
+// Foam between the streaks, carried round as runningSand in Land.frag: two patterns that wind up and take turns.
+float poolFoam(vec2 beside, float away, float number, float time) {
+  float sum = 0.0;
+  for (int layer = 0; layer < 2; layer++) {
+    float phase = fract(time * 0.35 + 0.5 * float(layer));
+    float turn = POOL_SPIN * time - 1.1 * (phase - 0.5) / (away + 0.35) + 2.1 * float(layer) + number * 6.0;
+    vec2 turned = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * beside;
+    sum += (1.0 - abs(2.0 * phase - 1.0))
+        * (0.50 * layeredNoise(turned * 7.0 + 9.0 * float(layer)) + 0.50 * layeredNoise(turned * 21.0));
+  }
+  return sum;
+}

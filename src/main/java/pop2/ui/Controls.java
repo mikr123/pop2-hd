@@ -18,16 +18,13 @@ import java.util.Map;
 import java.util.Set;
 import pop2.logic.Bits;
 import pop2.logic.Command;
-import pop2.logic.CommandResult;
 import pop2.logic.Game;
-import pop2.logic.GameKind;
 import pop2.logic.GameObject;
 import pop2.logic.GameState;
 import pop2.logic.PaintTool;
 import pop2.logic.Player;
 import pop2.logic.ScreenLayout;
 import pop2.logic.Sound;
-import pop2.logic.SpecialCode;
 import pop2.logic.Table;
 import pop2.logic.TileFlag;
 import pop2.text.Text;
@@ -37,11 +34,6 @@ import pop2.text.Text;
  * (320 x 200).
  */
 public final class Controls implements ScreenInput {
-
-  /**
-   * MAGGIE: mana a neutral creature costs.
-   */
-  private static final long MAGGIE_COST = 60_000L;
 
   /**
    * (01BA:1F96) After a click with most tools the tool goes back to raise/lower; these stay: fungus, road, city wall,
@@ -106,11 +98,6 @@ public final class Controls implements ScreenInput {
           Map.entry(34, Command.TIDAL_WAVE));
 
   /**
-   * OBLIVIOUS (F9): the mana of command ADD_MANA (x: low byte, y: high byte).
-   */
-  static final int OBLIVIOUS_MANA = 10_000;
-
-  /**
    * (01BA:621D ff.) Effect slot -> command of the icons that send it at once: Perseus, armageddon, Adonis, Heracles,
    * Odysseus, Achilles, fire burst, Helen.
    */
@@ -171,43 +158,14 @@ public final class Controls implements ScreenInput {
   private static final int POINTER_LAND = 7;
 
   /**
-   * The cursor keys and the close-up's move (Home / PgUp / End / PgDn: along x / y).
-   */
-  private static final int[][] SCROLL_KEYS = {
-    {Keyboard.KEY_UP, -1, -1}, {Keyboard.KEY_DOWN, 1, 1}, {Keyboard.KEY_LEFT, -1, 1}, {Keyboard.KEY_RIGHT, 1, -1},
-    {Keyboard.KEY_HOME, -1, 0}, {Keyboard.KEY_PAGE_UP, 0, -1}, {Keyboard.KEY_END, 0, 1}, {Keyboard.KEY_PAGE_DOWN, 1, 0}
-  };
-
-  /**
    * The turning pointers step every 8 ticks through four pictures.
    */
   private static final int TURN_TICKS = 8;
 
   private static final int TURN_PICTURES = 4;
 
-  /**
-   * F1-F6: the six elements; 1-5: the effect icons; Alt + 1-6: the six neutral creatures (MAGGIE).
-   */
-  private static final int ELEMENTS = 6;
-
-  private static final int EFFECT_KEYS = 5;
-  private static final int NEUTRAL_CREATURES = 6;
-
-  /**
-   * GAME SPEED (0xB3AC) runs from 0 to 15.
-   */
-  private static final int MAX_GAME_SPEED = 15;
-
-  /**
-   * S J F G: settle, join, fight, go to the papal magnet.
-   */
-  private static final int[] BEHAVIOUR_KEYS = {Keyboard.KEY_S, Keyboard.KEY_J, Keyboard.KEY_F, Keyboard.KEY_G};
-
-  private static final Command[] BEHAVIOUR_COMMANDS = {
-    Command.SETTLE, Command.JOIN, Command.FIGHT, Command.GO_TO_MAGNET
-  };
-
   private final GameScreen screen;
+  private final MapView mapView;
   private final Game game;
   private final GameState gameState;
 
@@ -242,6 +200,8 @@ public final class Controls implements ScreenInput {
    */
   private final Keyboard keyboard = new Keyboard();
 
+  private final GameKeys gameKeys;
+
   /**
    * Which figure the close-up and the colosseum show.
    */
@@ -251,6 +211,8 @@ public final class Controls implements ScreenInput {
    * The paint palette's clicks.
    */
   private final PaintPalette paintPalette;
+
+  private final LandTool landTool;
 
   /**
    * Requests for the program around the game screen: the game requester (globe button, key R) and the help requester of
@@ -291,10 +253,13 @@ public final class Controls implements ScreenInput {
 
   public Controls(GameScreen screen) {
     this.screen = screen;
+    mapView = screen.getMapView();
     this.game = screen.getGame();
     this.gameState = screen.getGameState();
     focus = new FigureFocus(screen);
     paintPalette = new PaintPalette(screen);
+    landTool = new LandTool(screen);
+    gameKeys = new GameKeys(screen, this, keyboard);
   }
 
   private int getHuman() {
@@ -334,7 +299,7 @@ public final class Controls implements ScreenInput {
   public int choosePointer(int tick, int current) {
     final Command tool = getTool();
     if (tool == Command.RAISE || tool == Command.LOWER) {
-      final PickedPoint point = screen.pickPoint(getMouseX(), getMouseY());
+      final PickedPoint point = screen.getPicker().pick(getMouseX(), getMouseY());
       return point != null && screen.isLandAllowed(point.x(), point.y()) ? POINTER_LAND : POINTER_ARROW;
     }
     if (TURNING_POINTER.containsKey(tool)) {
@@ -356,7 +321,7 @@ public final class Controls implements ScreenInput {
     gameState.getScreen().setToolCode(tool.getCode());
   }
 
-  private static String getEffectName(Command command) {
+  static String getEffectName(Command command) {
     return command == null ? "?" : Game.getEffectLabel(command);
   }
 
@@ -368,10 +333,10 @@ public final class Controls implements ScreenInput {
    */
   public boolean click(int clickX, int clickY, int button, boolean first) {
     final boolean left = button == 1;
-    final boolean normalLayout = screen.isNormalLayout();
+    final boolean normalLayout = mapView.isNormalLayout();
     int lowResX = clickX;
     int lowResY = clickY;
-    final BigTable table = normalLayout ? screen.getBigTable() : null;
+    final BigTable table = normalLayout ? mapView.getBigTable() : null;
     if (table != null) {
       // the bigger table: the palette of the paint mode lies on it; a click on the panels or the
       // islands means the point of the 640 x 400 screen shown there, elsewhere only the land
@@ -381,7 +346,7 @@ public final class Controls implements ScreenInput {
       if (left && first && paintPalette.click(highResX / scale / 2, highResY / scale / 2, getHuman())) {
         return true;
       }
-      final ScreenPoint point = screen.getShownScreenPoint(table, highResX, highResY);
+      final ScreenPoint point = mapView.getShownScreenPoint(table, highResX, highResY);
       lowResX = point != null ? point.x() / 2 : -1000;
       lowResY = point != null ? point.y() / 2 : -1000;
     } else if ((normalLayout || pop2.logic.Fixes.isActive(68))
@@ -392,15 +357,14 @@ public final class Controls implements ScreenInput {
     }
     if (!normalLayout) {
       // (01BA:1BD8) FULL SCREEN: the map (one pixel per cell) and the buttons below the effects
-      final int panelScale = screen.getPanelScale();
+      final int panelScale = mapView.getPanelScale();
       if (panelScale > 1 && PanelGeometry.isOnFullPanel(lowResX, lowResY, panelScale)) {
         lowResX /= panelScale; // the scaled panel
         lowResY /= panelScale;
       }
       if (PanelGeometry.isOnFullPanel(lowResX, lowResY, 1)) { // (below the panel the land)
         if (lowResY <= FULL_MAP_BOTTOM) {
-          screen.setOriginX(GameScreen.clampOrigin(2 * lowResX));
-          screen.setOriginY(GameScreen.clampOrigin(2 * lowResY));
+          mapView.placeAt(2 * lowResX, 2 * lowResY);
           return true;
         }
         if (lowResY >= FULL_BUTTONS_TOP) {
@@ -426,17 +390,15 @@ public final class Controls implements ScreenInput {
       cellX -= 3;
       cellY -= 3;
       if (left) {
-        cellX = screen.getOriginX() + Integer.signum(cellX - screen.getOriginX());
-        cellY = screen.getOriginY() + Integer.signum(cellY - screen.getOriginY());
+        cellX = mapView.getOriginX() + Integer.signum(cellX - mapView.getOriginX());
+        cellY = mapView.getOriginY() + Integer.signum(cellY - mapView.getOriginY());
       }
-      screen.setOriginX(GameScreen.clampOrigin(cellX));
-      screen.setOriginY(GameScreen.clampOrigin(cellY));
+      mapView.placeAt(cellX, cellY);
       return true;
     }
     // (01BA:1B8A) the band around the map: 3 x 3 fields of 28 cells, the close-up one cell in that direction
     if (cellX + 12 >= 0 && cellY + 12 >= 0 && (cellX + 12) / 28 <= 2 && (cellY + 12) / 28 <= 2) {
-      screen.setOriginX(GameScreen.clampOrigin(screen.getOriginX() + (cellX + 12) / 28 - 1));
-      screen.setOriginY(GameScreen.clampOrigin(screen.getOriginY() + (cellY + 12) / 28 - 1));
+      mapView.placeAt(mapView.getOriginX() + (cellX + 12) / 28 - 1, mapView.getOriginY() + (cellY + 12) / 28 - 1);
       return true;
     }
     // (01BA:1C4F) the buttons on the right: 1 globe, 2 "?", 3 join, 4 fight, 5 settle, 6 papal magnet
@@ -458,10 +420,10 @@ public final class Controls implements ScreenInput {
   PanelTarget getHoverTarget(int lowResX, int lowResY) {
     int x = lowResX;
     int y = lowResY;
-    final boolean normalLayout = screen.isNormalLayout();
-    final BigTable table = normalLayout ? screen.getBigTable() : null;
+    final boolean normalLayout = mapView.isNormalLayout();
+    final BigTable table = normalLayout ? mapView.getBigTable() : null;
     if (table != null) {
-      final ScreenPoint point = screen.getShownScreenPoint(table, 2 * x, 2 * y);
+      final ScreenPoint point = mapView.getShownScreenPoint(table, 2 * x, 2 * y);
       if (point == null) {
         return null;
       }
@@ -479,7 +441,7 @@ public final class Controls implements ScreenInput {
         return new PanelTarget(PanelTarget.Kind.BUTTON, number);
       }
     } else {
-      final int panelScale = screen.getPanelScale();
+      final int panelScale = mapView.getPanelScale();
       if (panelScale > 1 && PanelGeometry.isOnFullPanel(x, y, panelScale)) {
         x /= panelScale;
         y /= panelScale;
@@ -509,7 +471,7 @@ public final class Controls implements ScreenInput {
    * (01BA:5F8A) The element or effect icon at the point, or null: two diagonal rows from (0x3B, 0x89) and (0x2A, 0x97).
    */
   private PanelTarget getIconAt(int lowResX, int lowResY) {
-    if (!screen.isNormalLayout()) {
+    if (!mapView.isNormalLayout()) {
       // FULL SCREEN: elements in rows of 0x18 (y 0x21-0x67), effects in rows of 14 from y 0x68 to 0x98 -- the icons
       // are 16 high (bug list point 60)
       if (!(0 <= lowResX && lowResX < FULL_PANEL_WIDTH)) {
@@ -544,7 +506,7 @@ public final class Controls implements ScreenInput {
    * <p>The click (sound 57) of the game screen: panel buttons, element and effect icons, keys (01BA:1CC9 ff., 5FE2,
    * 1C0E:000A).
    */
-  private static void playClickSound() {
+  static void playClickSound() {
     Sound.play(Sound.CLICK);
   }
 
@@ -553,11 +515,15 @@ public final class Controls implements ScreenInput {
     return icon != null && clickIcon(icon, button, first);
   }
 
-  private boolean clickIcon(PanelTarget icon, int button, boolean first) {
+  void selectElement(int element) {
+    playClickSound();
+    gameState.getScreen().setSelectedElement(element);
+    screen.setMessage(Text.format("msg.element", Text.get("element." + element)));
+  }
+
+  boolean clickIcon(PanelTarget icon, int button, boolean first) {
     if (icon.isElement()) {
-      playClickSound();
-      gameState.getScreen().setSelectedElement(icon.index());
-      screen.setMessage(Text.format("msg.element", Text.get("element." + icon.index())));
+      selectElement(icon.index());
       return true;
     }
     final boolean rightFirst = button == 3 && first;
@@ -570,7 +536,6 @@ public final class Controls implements ScreenInput {
       player.setAvailability(slot, Bits.unsignedByte(-player.getAvailability(slot)));
       keyboard.markTabClicked();
       pop2.logic.ComputerDeity.buildStrategies(gameState, game.getObjectSimulation().getGameTables());
-      final int value = player.getAvailability(slot);
       screen.setMessage(Text.format(player.isEffectGiven(slot) ? "msg.tabSlot.on" : "msg.tabSlot.off", slot));
       return true;
     }
@@ -636,7 +601,7 @@ public final class Controls implements ScreenInput {
     if (button == 3 && !first) {
       return false;
     }
-    final PickedPoint point = screen.pickPoint(getMouseX(), getMouseY()); // (the point under the mouse)
+    final PickedPoint point = screen.getPicker().pick(getMouseX(), getMouseY()); // (the point under the mouse)
     if (point == null) {
       return false;
     }
@@ -653,7 +618,7 @@ public final class Controls implements ScreenInput {
     }
     if (button == 3) {
       if (tool == Command.RAISE || tool == Command.LOWER) {
-        changeLand(point.x(), point.y(), false);
+        landTool.press(point, getMouseX(), getMouseY(), false);
       } else if (tool == Command.CLOUD || tool == Command.LIGHTNING) {
         setTool(Command.CLOUD_END);
         game.queueCommand(human, Command.CLOUD_END, 0, 0); // cloud end
@@ -673,6 +638,10 @@ public final class Controls implements ScreenInput {
       }
       return true;
     }
+    if (tool == Command.RAISE || tool == Command.LOWER) {
+      landTool.press(point, getMouseX(), getMouseY(), true);
+      return true;
+    }
     return leftClickInView(point.x(), point.y(), tool, human, getMouseX(), getMouseY());
   }
 
@@ -682,10 +651,6 @@ public final class Controls implements ScreenInput {
   private boolean leftClickInView(int pointX, int pointY, Command tool, int human, int lowResX, int lowResY) {
     final int x = Math.min(pointX, 63);
     final int y = Math.min(pointY, 63);
-    if (tool == Command.RAISE || tool == Command.LOWER) {
-      changeLand(pointX, pointY, true);
-      return true;
-    }
     if (tool == Command.QUERY) {
       focus.queryFigureAt(lowResX, lowResY); // (the tool stays)
       return true;
@@ -726,36 +691,6 @@ public final class Controls implements ScreenInput {
       setTool(Command.RAISE); // (01BA:202D)
     }
     return true;
-  }
-
-  /**
-   * Raise / lower a corner point with the original's rules and billing; refused by the interface when the close-up does
-   * not allow it or the deity cannot pay one corner.
-   */
-  private void changeLand(int pointX, int pointY, boolean up) {
-    final int human = getHuman();
-    if (!screen.isLandAllowed(pointX, pointY)) {
-      screen.setMessage(Text.get("msg.landNotAllowed"));
-      return;
-    }
-    if (!game.getEffects().isAffordable(gameState, human, 0)) {
-      screen.setMessage(Text.get("msg.mana"));
-      return;
-    }
-    if (game.isCommandSinkSet()) { // (two-player game: as a command in its tick, on both computers)
-      game.queueCommand(human, up ? Command.RAISE : Command.LOWER, pointX, pointY);
-      return;
-    }
-    final CommandResult result = game.changeLand(human, up ? Command.RAISE : Command.LOWER, pointX, pointY);
-    screen.setMessage(
-        Text.format(
-            "msg.land",
-            Text.get(up ? "msg.raised" : "msg.lowered"),
-            pointX,
-            pointY,
-            Text.get(result.isDone() ? "msg.yes" : "msg.refused"),
-            gameState.getProgress().getChangedCorners(),
-            result.paid()));
   }
 
   /**
@@ -805,6 +740,9 @@ public final class Controls implements ScreenInput {
   public void mouseMoved(int lowResX, int lowResY) {
     rawMouseX = lowResX;
     rawMouseY = lowResY;
+    if (game.getResult() == null) {
+      landTool.mouseMoved(getMouseX(), getMouseY());
+    }
   }
 
   /**
@@ -862,6 +800,9 @@ public final class Controls implements ScreenInput {
   }
 
   public void released(int button) {
+    if (game.getResult() == null) {
+      landTool.release(button == 1);
+    }
     if (button == 1) {
       leftHeld = false;
     } else {
@@ -882,7 +823,8 @@ public final class Controls implements ScreenInput {
     if (!active) {
       return;
     }
-    final PickedPoint point = screen.pickPoint(getMouseX(), getMouseY());
+    landTool.beforeTick();
+    final PickedPoint point = screen.getPicker().pick(getMouseX(), getMouseY());
     final Command tool = getTool();
     final int human = getHuman();
     if (point == null || point.screenY() == 0) {
@@ -928,13 +870,13 @@ public final class Controls implements ScreenInput {
     }
     int pressX = rightPressX;
     int pressY = rightPressY;
-    final BigTable table = screen.getLayout() == 8 ? screen.getBigTable() : null;
+    final BigTable table = mapView.getLayout() == 8 ? mapView.getBigTable() : null;
     if (table != null) {
-      final ScreenPoint point = screen.getShownScreenPoint(table, 2 * pressX, 2 * pressY);
+      final ScreenPoint point = mapView.getShownScreenPoint(table, 2 * pressX, 2 * pressY);
       pressX = point != null ? point.x() / 2 : -1000;
       pressY = point != null ? point.y() / 2 : -1000;
     }
-    if (screen.getLayout() == 8 && 245 <= pressX && pressX < 315 && 0 <= pressY && pressY < 46) { // (01BA:2E48)
+    if (mapView.getLayout() == 8 && 245 <= pressX && pressX < 315 && 0 <= pressY && pressY < 46) { // (01BA:2E48)
       final GameObject queried = gameState.getScreen().getShownFigure();
       if (queried.isExisting()) {
         focus.viewTo(queried);
@@ -958,148 +900,15 @@ public final class Controls implements ScreenInput {
     return keyboard.isTabClicked();
   }
 
+  /**
+   * The keys of the game screen, every frame.
+   */
+  GameKeys.Action handleOriginalKeys() {
+    return gameKeys.handle();
+  }
+
   boolean isKeyHeld(int scancode) {
     return keyboard.isHeld(scancode);
-  }
-
-  /**
-   * What a key on the game screen asks of the program around it, because the game screen cannot do it itself.
-   */
-  public enum KeyAction {
-
-    NONE,
-    PAUSE,
-    QUIT_MAP,
-    FULL_SCREEN,
-    GAME_REQUESTER
-  }
-
-  /**
-   * (1C0E:000A) The keys of the game screen, every frame (from the click routine 01BA:1AC1). Keys taken are cleared;
-   * the cursor keys work while held.
-   *
-   * <pre>
-   *   Shift + Esc   QUIT MAP (command 112)
-   *   Alt + 1-6     a neutral creature at the cursor for 60,000 mana (special code MAGGIE, option 0x10)
-   *   Alt + C       the game becomes a custom game (0xB3A8 = 4)
-   *   F9            +10,000 mana (special code OBLIVIOUS, option 1)
-   *   F10           pause (0xB368)
-   *   F1-F6         element;  1-5  the effect icons 1-5 of the element
-   *   F7            FULL SCREEN on / off
-   *   S J F G       settle, join, fight, go to the papal magnet
-   *   /             query tool
-   *   cursor keys   the close-up diagonally, Home / PgUp / End / PgDn along x / y
-   *   - / =         GAME SPEED (0xB3AC) +1 / -1 (0..15; not in a two player game)
-   *   R             the game requester (command 118)
-   * </pre>
-   */
-  public KeyAction handleOriginalKeys() {
-    if (!keyboard.isAnyKeyPressed()) {
-      return KeyAction.NONE;
-    }
-    final int human = getHuman();
-    if (keyboard.isHeld(Keyboard.KEY_ESCAPE) && keyboard.isHeld(Keyboard.KEY_SHIFT)) {
-      keyboard.release(Keyboard.KEY_ESCAPE);
-      keyboard.release(Keyboard.KEY_SHIFT);
-      return KeyAction.QUIT_MAP;
-    }
-    final boolean networkGame = game.isCommandSinkSet(); // (these keys change only this computer's game)
-    if (gameState.getSpecialCodes().isOn(SpecialCode.MAGGIE) && keyboard.isHeld(Keyboard.KEY_ALT) && !networkGame) {
-      handleMaggieKeys(human);
-    }
-    if (keyboard.isHeld(Keyboard.KEY_C) && keyboard.isHeld(Keyboard.KEY_ALT) && !networkGame) {
-      gameState.getLevel().setKind(GameKind.CUSTOM);
-      screen.setMessage(Text.get("msg.altC"));
-      return KeyAction.NONE;
-    }
-    if (gameState.getSpecialCodes().isOn(SpecialCode.OBLIVIOUS) && keyboard.take(Keyboard.KEY_F9)) {
-      game.queueCommand(human, Command.ADD_MANA, Bits.unsignedByte(OBLIVIOUS_MANA), OBLIVIOUS_MANA / 256);
-      screen.setMessage(Text.get("msg.oblivious"));
-      return KeyAction.NONE;
-    }
-    if (keyboard.take(Keyboard.KEY_F10)) {
-      gameState.getProgress().togglePaused();
-      return KeyAction.PAUSE;
-    }
-    for (int group = 0; group < ELEMENTS; group++) {
-      if (keyboard.take(Keyboard.KEY_F1 + group)) {
-        playClickSound();
-        gameState.getScreen().setSelectedElement(group);
-        screen.setMessage(Text.format("msg.element", Text.get("element." + group)));
-        return KeyAction.NONE;
-      }
-    }
-    for (int icon = 0; icon < EFFECT_KEYS; icon++) {
-      if (keyboard.take(Keyboard.KEY_1 + icon)) {
-        clickIcon(PanelTarget.effect(icon), 1, false);
-      }
-    }
-    if (keyboard.take(Keyboard.KEY_F7)) {
-      return KeyAction.FULL_SCREEN;
-    }
-    for (int index = 0; index < BEHAVIOUR_KEYS.length; index++) {
-      if (keyboard.take(BEHAVIOUR_KEYS[index])) {
-        playClickSound();
-        game.queueCommand(human, BEHAVIOUR_COMMANDS[index], 0, 0);
-        screen.setMessage(Text.format("msg.behaviour", getEffectName(BEHAVIOUR_COMMANDS[index])));
-      }
-    }
-    if (keyboard.take(Keyboard.KEY_SLASH)) {
-      setTool(Command.QUERY);
-    }
-    handleScrollKeys();
-    if (!gameState.getLevel().isKind(GameKind.TWO_PLAYER)) {
-      if (keyboard.take(Keyboard.KEY_EQUALS)) {
-        gameState.getProgress().setSpeed(Math.max(0, gameState.getProgress().getSpeed() - 1));
-      }
-      if (keyboard.take(Keyboard.KEY_MINUS)) {
-        gameState.getProgress().setSpeed(Math.min(MAX_GAME_SPEED, gameState.getProgress().getSpeed() + 1));
-      }
-    }
-    if (keyboard.take(Keyboard.KEY_R)) {
-      playClickSound();
-      return KeyAction.GAME_REQUESTER;
-    }
-    return KeyAction.NONE;
-  }
-
-  /**
-   * (special code MAGGIE) Alt + 1-6: a neutral creature at the point under the mouse for 60,000 mana.
-   */
-  private void handleMaggieKeys(int human) {
-    for (int creature = 0; creature < NEUTRAL_CREATURES; creature++) {
-      if (keyboard.take(Keyboard.KEY_1 + creature)) {
-        final Player player = getPlayer();
-        final long mana = (int) player.getMana() - MAGGIE_COST;
-        if (mana >= 0) {
-          player.setMana((int) mana);
-          keyboard.release(Keyboard.KEY_ALT);
-          final PickedPoint point = screen.pickPoint(getMouseX(), getMouseY());
-          final Command command = Command.ofNeutralCreature(creature);
-          game.queueCommand(human, command, point == null ? 0 : point.x(), point == null ? 0 : point.y());
-          screen.setMessage(Text.format("msg.maggie", getEffectName(command)));
-        }
-        return;
-      }
-    }
-  }
-
-  /**
-   * The cursor keys move the close-up while they are held (01BA:47C1 in the tick).
-   */
-  private void handleScrollKeys() {
-    int moveX = 0;
-    int moveY = 0;
-    for (final int[] scroll : SCROLL_KEYS) {
-      if (keyboard.isHeld(scroll[0])) {
-        moveX += scroll[1];
-        moveY += scroll[2];
-      }
-    }
-    if (moveX != 0 || moveY != 0) {
-      screen.setOriginX(GameScreen.clampOrigin(screen.getOriginX() + moveX));
-      screen.setOriginY(GameScreen.clampOrigin(screen.getOriginY() + moveY));
-    }
   }
 
   /**
@@ -1113,8 +922,7 @@ public final class Controls implements ScreenInput {
     if (!(top || bottom || left || right)) {
       return false;
     }
-    screen.setOriginX(GameScreen.clampOrigin(screen.getOriginX() + moveX));
-    screen.setOriginY(GameScreen.clampOrigin(screen.getOriginY() + moveY));
+    mapView.scroll(moveX, moveY);
     return true;
   }
 
@@ -1124,7 +932,7 @@ public final class Controls implements ScreenInput {
    * True while a scenario field takes typed digits (the game stands still, keys go there).
    */
   public boolean isScenarioEditing() {
-    return screen.getScenario().isEditing();
+    return screen.getPaintPalette().getScenario().isEditing();
   }
 
   /**
@@ -1132,14 +940,14 @@ public final class Controls implements ScreenInput {
    * takes only odd ones, so none could be entered).
    */
   public void commitScenario() {
-    showMessage(screen.getScenario().commit());
+    showMessage(screen.getPaintPalette().getScenario().commit());
   }
 
   /**
    * Typing into a scenario field: digits, "BACKSPACE", "ENTER" takes the number, "ESCAPE" drops it.
    */
   public void typeIntoScenario(String key, String text) {
-    showMessage(screen.getScenario().key(key, text));
+    showMessage(screen.getPaintPalette().getScenario().key(key, text));
   }
 
   private void showMessage(String message) {
@@ -1150,6 +958,16 @@ public final class Controls implements ScreenInput {
 
   void setActive(boolean active) {
     this.active = active;
+    if (!active) {
+      landTool.drop();
+    }
+  }
+
+  /**
+   * Raising and lowering by dragging the mouse over the land.
+   */
+  void setDragMode(boolean dragMode) {
+    landTool.setDragMode(dragMode);
   }
 
   void setMouseLimitWidth(int mouseLimitWidth) {

@@ -1,0 +1,59 @@
+uniform sampler2D m_Faults;
+
+const float FAULT_CELLS = 64.0;
+// Half as wide are the widest cracks, in cells.
+const float FAULT_WIDTH = 0.31;
+// So far the ground beside a crack is broken into plates before it opens, in cells.
+const float FAULT_REACH = 0.42;
+const float FAULT_PLATES = 3.1;
+// Faults.OPEN of the narrowest cracks: up to here there are only joints between the plates.
+const float FAULT_SPLIT = 0.26;
+
+// How far a place is inside the crack of its cell (above 0) or beside it (below 0), in cells, and how far the crack is
+// open there. (Faults.Way has the numbers of the ways through a cell.) plate: two random numbers of the plate of broken
+// ground there, and how much it has moved.
+vec2 getFault(vec2 p, out vec3 plate) {
+  plate = vec3(0.5, 0.5, 0.0);
+  vec2 cell = floor(p);
+  vec4 fault = textureLod(m_Faults, (cell + 0.5) / FAULT_CELLS, 0.0);
+  if (fault.r == 0.0) {
+    return vec2(-1.0, 0.0);
+  }
+  float number = floor(fault.g * 255.0 + 0.5);
+  vec2 bent = textureLod(m_Noise, p * 1.9 / NOISE_VALUES, 0.0).rg - 0.5;
+  vec2 way = p - cell - 0.5 + bent * vec2(0.20, 0.34) + 0.12 * bent.yx;
+  float aside;
+  float along;
+  if (number == 1.0) {
+    aside = abs(way.x);
+    along = way.y + 0.5;
+  } else if (number == 2.0) {
+    aside = abs(way.y);
+    along = way.x + 0.5;
+  } else { // around a corner of the cell
+    vec2 corner = vec2(number == 3.0 || number == 5.0 ? 1.0 : -1.0, number == 3.0 || number == 6.0 ? 1.0 : -1.0);
+    vec2 from = max(0.5 - way * corner, 0.0);
+    aside = abs(length(from) - 0.5);
+    along = atan(from.x, from.y + 0.0001) / 1.5707963;
+  }
+  float open = along < 0.5
+      ? mix(fault.b, fault.r, smoothstep(0.0, 0.5, along))
+      : mix(fault.r, fault.a, smoothstep(0.5, 1.0, along));
+  float ragged = textureLod(m_Noise, (p * 5.3 + 21.0) / NOISE_VALUES, 0.0).g;
+  float gap = clamp((open - FAULT_SPLIT) / (1.0 - FAULT_SPLIT), 0.0, 1.0);
+  float inside = (gap > 0.0 ? FAULT_WIDTH * gap * (0.42 + 1.12 * ragged) : 0.0) - aside;
+  // (at last the plates have fallen in)
+  float broken = min(open / FAULT_SPLIT, 1.0) * (1.0 - smoothstep(0.75, 1.0, open));
+  if (broken > 0.0 && aside < FAULT_REACH + 0.05) {
+    vec3 block = getBlock(p * FAULT_PLATES + 0.10 * (ragged - 0.5), 1.0);
+    float near = 1.0 - smoothstep(0.02, FAULT_REACH, aside + 0.10 * (block.y - 0.5));
+    plate = vec3(block.yz, broken * near);
+    inside = max(inside, (0.030 + 0.030 * ragged) * broken * near * (0.35 + 0.65 * near) - block.x / (2.0 * FAULT_PLATES));
+  }
+  return vec2(inside, open);
+}
+
+vec2 getFault(vec2 p) {
+  vec3 plate;
+  return getFault(p, plate);
+}

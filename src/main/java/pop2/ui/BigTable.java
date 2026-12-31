@@ -94,50 +94,50 @@ final class BigTable {
     Arrays.fill(clickSource, -1);
     for (int y = 0; y < height; y++) {
       for (int x = 0; x < width; x++) {
-        final double u = (y - vertexY) / 16.0;
-        final double v = (x - vertexX) / 32.0;
-        final double a = (u + v) / 2;
-        final double b = (u - v) / 2;
-        double sa = a;
-        double sb = b;
-        final boolean leftCorner = b >= cells - 1 && a < 6.5;
-        final boolean leftEdge = b >= cells && a >= 6.5 && !leftCorner;
-        final boolean rightCorner = a >= cells - 1 && b < 8.5 && !leftCorner && !leftEdge;
-        final boolean rightEdge = a >= cells && b >= 8.5 && !leftCorner && !leftEdge;
+        final double sum = (y - vertexY) / 16.0;
+        final double difference = (x - vertexX) / 32.0;
+        final double column = (sum + difference) / 2;
+        final double row = (sum - difference) / 2;
+        double sourceColumn = column;
+        double sourceRow = row;
+        final boolean leftCorner = row >= cells - 1 && column < 6.5;
+        final boolean leftEdge = row >= cells && column >= 6.5 && !leftCorner;
+        final boolean rightCorner = column >= cells - 1 && row < 8.5 && !leftCorner && !leftEdge;
+        final boolean rightEdge = column >= cells && row >= 8.5 && !leftCorner && !leftEdge;
         final boolean used = leftCorner || leftEdge || rightCorner || rightEdge;
-        final boolean backCorner = a < 1.5 && b < 1.5 && !used;
-        final boolean backLeft = a < 1.5 && !used && !backCorner;
-        final boolean backRight = b < 1.5 && !used && !backCorner && !backLeft;
+        final boolean backCorner = column < 1.5 && row < 1.5 && !used;
+        final boolean backLeft = column < 1.5 && !used && !backCorner;
+        final boolean backRight = row < 1.5 && !used && !backCorner && !backLeft;
         final boolean pit = !(used || backCorner || backLeft || backRight);
         if (leftCorner) {
-          sb = b - extra;
+          sourceRow = row - extra;
         }
         if (leftEdge) {
-          sa = wrap(a, 7.0, 0.75);
-          sb = b - extra;
+          sourceColumn = wrap(column, 7.0, 0.75);
+          sourceRow = row - extra;
         }
         if (rightCorner || rightEdge) {
-          sa = a - extra;
+          sourceColumn = column - extra;
         }
         if (rightEdge) {
-          sb = wrap(b, 7.375, 0.625);
+          sourceRow = wrap(row, 7.375, 0.625);
         }
         if (backLeft) {
-          sb = wrap(b, 1.5, 5.5);
+          sourceRow = wrap(row, 1.5, 5.5);
         }
         if (backRight) {
-          sa = wrap(a, 1.5, 5.5);
+          sourceColumn = wrap(column, 1.5, 5.5);
         }
-        int sourceX = (int) Math.rint(ORIGINAL_VERTEX[0] + 32 * (sa - sb));
-        int sourceY = (int) Math.rint(ORIGINAL_VERTEX[1] + 16 * (sa + sb));
+        int sourceX = (int) Math.rint(ORIGINAL_VERTEX[0] + 32 * (sourceColumn - sourceRow));
+        int sourceY = (int) Math.rint(ORIGINAL_VERTEX[1] + 16 * (sourceColumn + sourceRow));
         if (pit) {
           // its left half lighter, its right half darker, as in the original -- tiles of a piece of each half, along
           // the table's axes (the streaks of the earth run along them)
-          final boolean left = a < b;
-          final double pa = left ? repeat(a, 0.5, 3.0) : repeat(a, 4.0, 3.5);
-          final double pb = left ? repeat(b, 4.0, 3.5) : repeat(b, 0.5, 3.0);
-          sourceX = (int) Math.rint(ORIGINAL_VERTEX[0] + 32 * (pa - pb));
-          sourceY = (int) Math.rint(ORIGINAL_VERTEX[1] + 16 * (pa + pb));
+          final boolean left = column < row;
+          final double pitColumn = left ? repeat(column, 0.5, 3.0) : repeat(column, 4.0, 3.5);
+          final double pitRow = left ? repeat(row, 4.0, 3.5) : repeat(row, 0.5, 3.0);
+          sourceX = (int) Math.rint(ORIGINAL_VERTEX[0] + 32 * (pitColumn - pitRow));
+          sourceY = (int) Math.rint(ORIGINAL_VERTEX[1] + 16 * (pitColumn + pitRow));
         }
         final boolean inside = sourceX >= 0 && sourceX < 640 && sourceY >= 0 && sourceY < 400;
         final boolean frame =
@@ -145,7 +145,7 @@ final class BigTable {
         final int index = y * width + x;
         if (frame) {
           source[index] = sourceY * 640 + sourceX;
-          final boolean inPit = a >= 0 && a < cells && b >= 0 && b < cells;
+          final boolean inPit = column >= 0 && column < cells && row >= 0 && row < cells;
           if ((leftCorner || rightCorner) && !inPit) {
             clickSource[index] = source[index];
           }

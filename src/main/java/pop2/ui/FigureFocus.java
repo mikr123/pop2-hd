@@ -36,10 +36,12 @@ final class FigureFocus {
   private static final int OTHER_REACH = 16;
 
   private final GameScreen screen;
+  private final MapView mapView;
   private final GameState gameState;
 
   FigureFocus(GameScreen screen) {
     this.screen = screen;
+    mapView = screen.getMapView();
     this.gameState = screen.getGameState();
   }
 
@@ -47,8 +49,7 @@ final class FigureFocus {
    * The close-up moved so that the figure lies in its middle.
    */
   void viewTo(GameObject object) {
-    screen.setOriginX(GameScreen.clampOrigin(object.getCellX() - VIEW_MIDDLE));
-    screen.setOriginY(GameScreen.clampOrigin(object.getCellY() - VIEW_MIDDLE));
+    mapView.placeAt(object.getCellX() - VIEW_MIDDLE, object.getCellY() - VIEW_MIDDLE);
   }
 
   /**
@@ -105,23 +106,22 @@ final class FigureFocus {
    */
   boolean queryFigureAt(int lowResX, int lowResY) {
     final ViewRender.Anchors anchors = new ViewRender.Anchors();
-    final boolean full = screen.isFullScreen();
-    final BigTable table = full ? null : screen.getBigTable();
-    final TableOrigin origin = table != null ? screen.getTableOrigin(table) : null;
-    final int anchorX = full ? screen.getFullAnchorX() : table != null ? origin.anchorX() : GameScreen.VIEW_ANCHOR_X;
-    final int anchorY =
-        full ? screen.getFullAnchorY() - 2 : table != null ? origin.anchorY() : GameScreen.VIEW_ANCHOR_Y;
-    final CloseUp view = new CloseUp(screen.getOriginX(), screen.getOriginY(), anchorX, anchorY);
-    for (final CellPoint cell : screen.getViewCells()) {
+    final boolean full = mapView.isFullScreen();
+    final BigTable table = full ? null : mapView.getBigTable();
+    final TableOrigin origin = table != null ? mapView.getTableOrigin(table) : null;
+    final int anchorX = full ? mapView.getFullAnchorX() : table != null ? origin.anchorX() : MapView.ANCHOR_X;
+    final int anchorY = full ? mapView.getFullAnchorY() - 2 : table != null ? origin.anchorY() : MapView.ANCHOR_Y;
+    final CloseUp view = new CloseUp(mapView.getOriginX(), mapView.getOriginY(), anchorX, anchorY);
+    for (final CellPoint cell : mapView.getViewCells()) {
       final int x = cell.x();
       final int y = cell.y();
       if (0 <= x && x < Position.MAP_CELLS && 0 <= y && y < Position.MAP_CELLS) {
-        new CellObjects(screen.getGameData(), gameState, view.getPlace(x, y), anchors, null).findDraws();
+        new CellObjects(screen.getPictures().getGameData(), gameState, view.getPlace(x, y), anchors, null).findDraws();
       }
     }
     for (final ViewRender.Anchor anchor : anchors.getFound()) {
       final boolean walker = anchor.kind() == 'w';
-      final int above = anchor.y() - lowResY;
+      final int above = anchor.y() + screen.getPicker().getLoweredRows(anchor.object()) - lowResY;
       if (Math.abs(lowResX - anchor.x()) <= (walker ? WALKER_REACH : OTHER_REACH)
           && 0 <= above
           && above <= (walker ? anchor.height() : anchor.height() - 2)) {

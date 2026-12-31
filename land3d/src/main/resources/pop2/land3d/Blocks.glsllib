@@ -1,0 +1,79 @@
+uniform sampler2D m_Cells;
+uniform sampler2D m_Blocks;
+uniform float m_LevelHeight;
+
+// PicturePlacing
+const vec2 BLOCK = vec2(64.0, 48.0);
+const float BLOCKS_PER_ROW = 16.0;
+const float BLOCK_ROWS = 16.0;
+
+const float CELLS = 64.0;
+
+// Tile.FARMLAND_1, Tile.FARMLAND_2
+const float FARMLAND_1 = 47.0;
+const float FARMLAND_2 = 63.0;
+
+vec4 getKind(vec2 chooser) {
+  return textureLod(m_Cells, (clamp(floor(chooser), 0.0, CELLS - 1.0) + 0.5) / CELLS, 0.0);
+}
+
+bool isSpecial(vec2 chooser) {
+  return getKind(chooser).a > 0.5;
+}
+
+bool isFarmland(vec2 chooser) {
+  float tile = floor(getKind(chooser).r * 255.0 + 0.5);
+  return tile == FARMLAND_1 || tile == FARMLAND_2;
+}
+
+const float FIELD_CORNER_RADIUS = 0.22;
+
+// Whose land it is: 0 free, 1 and 2 the farmland of the deities, -1 ground that has a picture of its own.
+float getOwner(vec2 p) {
+  vec4 kind = getKind(p);
+  float tile = floor(kind.r * 255.0 + 0.5);
+  return tile == FARMLAND_1 ? 1.0 : tile == FARMLAND_2 ? 2.0 : kind.a > 0.5 ? -1.0 : 0.0;
+}
+
+// Rounds the corners of fields: where one cell meets three of another owner, the chooser moves to the neighbour if the
+// place lies beyond the arc.
+void roundFieldCorners(inout vec2 chooser) {
+  vec2 corner = floor(chooser + 0.5);
+  vec2 away = chooser - corner;
+  vec2 inwards = abs(away);
+  if (max(inwards.x, inwards.y) > FIELD_CORNER_RADIUS
+      || length(FIELD_CORNER_RADIUS - inwards) <= FIELD_CORNER_RADIUS) {
+    return;
+  }
+  vec2 side = vec2(away.x < 0.0 ? -1.0 : 1.0, away.y < 0.0 ? -1.0 : 1.0);
+  vec2 besideX = corner + 0.5 * vec2(-side.x, side.y);
+  float own = getOwner(corner + 0.5 * side);
+  float other = getOwner(besideX);
+  if (own >= 0.0 && other >= 0.0 && own != other
+      && getOwner(corner + 0.5 * vec2(side.x, -side.y)) == other && getOwner(corner - 0.5 * side) == other) {
+    chooser = besideX;
+  }
+}
+
+// The original's picture of special ground at a place, as light, with its alpha. chooser: the place that decides which
+// cell it is, a little beside it for ragged edges.
+vec4 getSpecialGround(vec3 place, vec2 chooser) {
+  vec2 cell = clamp(floor(chooser), 0.0, CELLS - 1.0);
+  vec4 kind = texture2D(m_Cells, (cell + 0.5) / CELLS);
+  if (kind.a < 0.5) {
+    return vec4(0.0);
+  }
+  float tile = floor(kind.r * 255.0 + 0.5);
+  float level = floor(kind.g * 255.0 + 0.5);
+  vec2 part = clamp(place.xz - cell, 0.02, 0.98);
+  vec2 point = vec2(
+      32.0 + 32.0 * (part.x - part.y),
+      16.0 + 16.0 * (part.x + part.y - max(place.y, 0.0) / m_LevelHeight + level));
+  point = clamp(point, vec2(1.0), BLOCK - 1.0);
+  vec2 slot = vec2(mod(tile, BLOCKS_PER_ROW), floor(tile / BLOCKS_PER_ROW));
+  vec4 colour = texture2D(m_Blocks, (slot + point / BLOCK) / vec2(BLOCKS_PER_ROW, BLOCK_ROWS));
+  if (colour.a < 0.05) {
+    return vec4(0.0);
+  }
+  return vec4(fromPicture(colour.rgb / colour.a), colour.a);
+}

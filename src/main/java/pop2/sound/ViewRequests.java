@@ -149,7 +149,6 @@ public final class ViewRequests {
         && gameState.getScreen().getShownFigure() instanceof Figure queried // the figure in the colosseum
         && queried.isExisting()
         && queried.getOwner() != 0) {
-      final ObjectKind kind = queried.getKind();
       if (queried.isFigure()) {
         requestFigure(queried); // (01BA:5811, the same drawing)
         requestFromStep(

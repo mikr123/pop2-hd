@@ -1,0 +1,15 @@
+MaterialDef ScreenColours {
+  MaterialParameters {
+    Int NumSamples
+    Texture2D Texture
+  }
+  Technique {
+    VertexShader   GLSL300 GLSL150 : pop2/land3d/ScreenColours.vert
+    FragmentShader GLSL300 GLSL150 : pop2/land3d/ScreenColours.frag
+    WorldParameters {
+    }
+    Defines {
+      RESOLVE_MS : NumSamples
+    }
+  }
+}

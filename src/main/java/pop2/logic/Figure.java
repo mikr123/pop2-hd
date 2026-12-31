@@ -304,7 +304,7 @@ public final class Figure extends GameObject {
     hero.setTarget(none(getGameState()));
   }
 
-  NeutralType getNeutralType() {
+  public NeutralType getNeutralType() {
     return neutralType;
   }
 

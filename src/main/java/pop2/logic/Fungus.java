@@ -227,14 +227,14 @@ final class Fungus {
    * for ever. With the correction the colony goes on until the next generation finds no fungus tile left.
    */
   private void endColony(Effect effect) {
-    if (Fixes.isActive(CORRECTION) && hasFungusTile(effect)) {
+    if (Fixes.isActive(CORRECTION) && isOnFungus(effect)) {
       setLastArea(effect, getArea(effect));
     } else {
       effect.setOwner(0);
     }
   }
 
-  private boolean hasFungusTile(Effect effect) {
+  private boolean isOnFungus(Effect effect) {
     final Colony colony = effect.getDetail(Colony.class);
     return IntStream.of(
             getCellNumbers(effect.getCellX(), effect.getCellY(), colony.getAreaWidth(), colony.getAreaHeight()))

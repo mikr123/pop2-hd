@@ -1,0 +1,11 @@
+MaterialDef Bolt {
+  MaterialParameters {
+  }
+  Technique {
+    VertexShader   GLSL300 GLSL150 : pop2/land3d/Bolt.vert
+    FragmentShader GLSL300 GLSL150 : pop2/land3d/Bolt.frag
+    WorldParameters {
+      WorldViewProjectionMatrix
+    }
+  }
+}

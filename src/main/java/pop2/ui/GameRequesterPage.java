@@ -16,8 +16,8 @@ import pop2.text.Text;
 /**
  * The game requester (125C:1D4F, the globe button): I AM, COMPUTER ASSIST, who plays whom, LOAD / SAVE, RESTART MAP,
  * QUIT MAP, GAME OPTIONS, PAINT MAP, ABOUT, FULL SCREEN, OK; with the program's extensions VIEW, SMOOTH, TOOLTIPS,
- * FIXES, BLOOM, with Shift CHEATS and (in the window) DEUTSCH / ENGLISH, GPU ACCELERATED, FRAME RATE and, with hi-res
- * pictures, HIGH RES.
+ * FIXES, BLOOM, with Shift CHEATS and (in the window) DEUTSCH / ENGLISH, GPU ACCELERATED, FRAME RATE, LAND and, with
+ * hi-res pictures, HIGH RES.
  */
 final class GameRequesterPage {
 
@@ -70,6 +70,16 @@ final class GameRequesterPage {
    * FRAME RATE: the line below FIXES / BLOOM EFFECTS, before OK.
    */
   private static final int FRAME_RATE = 14;
+
+  /**
+   * LAND: the line below FRAME RATE, which is counted out first.
+   */
+  private static final int LAND = 14;
+
+  /**
+   * DRAG LAND: the line below LAND, which is counted out first.
+   */
+  private static final int DRAG_LAND = 14;
 
   /**
    * DEUTSCH / ENGLISH: the first hotspot of row 11 (the left half of the line of SMOOTH).
@@ -162,9 +172,18 @@ final class GameRequesterPage {
     final String name = cheatsEntry ? "game_cheats" : "game_view";
     final String withLanguage = languageEntry ? name + "_" + Text.getLanguage().getCode() : name;
     final String withHighRes = isHighResEntry() ? withLanguage + ProgramRequesters.HIGH_RES_SUFFIX : withLanguage;
-    return languageEntry
-        ? withHighRes + ProgramRequesters.GPU_SUFFIX + ProgramRequesters.FRAME_RATE_SUFFIX
-        : withHighRes;
+    if (!languageEntry) {
+      return withHighRes;
+    }
+    final String withFrameRate = withHighRes + ProgramRequesters.GPU_SUFFIX + ProgramRequesters.FRAME_RATE_SUFFIX;
+    return isLandEntry() ? withFrameRate + ProgramRequesters.LAND_SUFFIX : withFrameRate;
+  }
+
+  /**
+   * The entry LAND: in the window and only when the engine for it is there.
+   */
+  private boolean isLandEntry() {
+    return languageEntry && settings.isLand3dAvailable();
   }
 
   /**
@@ -296,7 +315,33 @@ final class GameRequesterPage {
         hotspot--;
       }
     }
+    if (isLandEntry()) {
+      if (hotspot == LAND) {
+        settings.switchLandLook();
+        host.saveSettings();
+        return 0;
+      }
+      if (hotspot > LAND) {
+        hotspot--;
+      }
+      if (hotspot == DRAG_LAND) {
+        switchDragLand();
+        return 0;
+      }
+      if (hotspot > DRAG_LAND) {
+        hotspot--;
+      }
+    }
     return hotspot > BLOOM ? hotspot - 2 : hotspot;
+  }
+
+  private void switchDragLand() {
+    if (!settings.isLand3dOn()) {
+      host.setNote(Text.get("land.dragNeeds3d"));
+      return;
+    }
+    settings.switchDragLand();
+    host.saveSettings();
   }
 
   /**
@@ -358,8 +403,7 @@ final class GameRequesterPage {
    * The human's deity (0xB3A6; 1 when none is set).
    */
   private int getHumanDeity() {
-    final int human = gameState.getScreen().getHumanDeity();
-    return human != 0 ? human : 1;
+    return gameState.getScreen().getPlayedDeity();
   }
 
   /**
@@ -396,7 +440,10 @@ final class GameRequesterPage {
     if (extensions) {
       fields.add(Text.get("req.view." + settings.getViewMode().name()));
       if (languageEntry) {
-        fields.add(settings.getFrameRateText()); // (FRAME RATE, the last line)
+        fields.add(settings.getFrameRateText());
+      }
+      if (isLandEntry()) {
+        fields.add(Text.get("req.land." + settings.getLandLook().name()));
       }
       final boolean[] extensionToggles = {
         settings.isSmooth(), paint, settings.isTooltipsOn(), isFullScreen(), settings.isBloomOn()
@@ -410,6 +457,9 @@ final class GameRequesterPage {
       }
       for (final boolean mark : extensionToggles) {
         marks.add(mark);
+      }
+      if (isLandEntry()) {
+        marks.add(settings.isDragLandOn());
       }
       toggles = new boolean[marks.size()];
       for (int index = 0; index < toggles.length; index++) {

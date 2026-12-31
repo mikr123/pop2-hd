@@ -8,6 +8,7 @@ The mouse and the keys work as in the original.
 |---|---|
 | Element and effect icons | Choose an element / an effect; heroes and Armageddon act at once. Right button on a hero: go to the next hero |
 | Left button on the land | Use the chosen tool: raise land, place the effect, query ("?") |
+| Held button moved over the land, with DRAG LAND | Levels the land: every corner the mouse passes comes to the height of the one it started on, with the rules and the mana of single clicks |
 | Right button on the land | Lower land; end the storm cloud; remove a road; back to raise / lower |
 | Storm cloud | Follows the mouse; hold the left button for lightning, release it to end the cloud |
 | Overview map and its edge | Left: move the view one step there. Right: go there; drag to follow |
@@ -27,7 +28,10 @@ The mouse and the keys work as in the original.
 | Esc | Close a screen; in the main menu: end the program |
 
 The game requester also holds the program's own switches: view size, smooth animations, tooltips, corrections, bloom,
-hi-res pictures, GPU drawing, frame rate and language. They are kept in `POPSAVE/PROTO.CFG`.
+hi-res pictures, GPU drawing, frame rate, look of the land (classic, 3D natural, 3D layers, 3D flat layers), dragging
+the land (only in 3D) and language. They are kept in `POPSAVE/PROTO.CFG`.
+The painted menus and symbols are shown with the land in 3D or with hi-res pictures; without both, everything looks as in
+the original.
 
 ## Options
 
@@ -44,6 +48,7 @@ hi-res pictures, GPU drawing, frame rate and language. They are kept in `POPSAVE
 | `--fix 46,52`, `--nofix 39`, `--all-fixes` | Choose corrections of the original's faults |
 | `--list-fixes` | List the corrections and end |
 | `--no-highres`, `--no-highres-sound` | The original's graphics / sounds |
+| `--no-3d` | The original's blocks instead of the land in 3D; its engine is not started |
 | `--no-bloom`, `--no-smooth`, `--no-tooltips`, `--nosound` | Switch extensions off |
 | `--selftest` | Check the installation, write `SELFTEST.TXT` |
 

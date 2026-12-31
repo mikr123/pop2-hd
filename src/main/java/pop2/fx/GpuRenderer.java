@@ -16,6 +16,7 @@ import pop2.gfx.DrawCommand;
 import pop2.gfx.GlowImage;
 import pop2.gfx.HighRes;
 import pop2.gfx.Picture;
+import pop2.gfx.TextureShrinking;
 
 /**
  * GPU ACCELERATED: draws the notes of a surface (pop2.gfx.DrawList) on a JavaFX canvas, which the graphics card draws.
@@ -81,6 +82,8 @@ final class GpuRenderer {
 
   private final Map<Picture, Texture> textures = new WeakHashMap<>();
 
+  private final LandLayer landLayer = new LandLayer();
+
   /**
    * The glow's texture (a new one when its size changed).
    */
@@ -134,6 +137,7 @@ final class GpuRenderer {
         case LINE -> drawLine(graphics, command, factor, grid);
         case POLYGON -> drawPolygon(graphics, command, factor);
         case GLOW -> drawGlow(graphics, command.getGlowImage(), factor);
+        case LAND -> landLayer.draw(graphics, command, factor, grid.outputScale());
       }
     }
   }

@@ -88,11 +88,6 @@ final class Sign {
   static final int SLIDER_END = 0x8F;
 
   /**
-   * The trademark sign (ABOUT).
-   */
-  static final int TRADEMARK = 0x91;
-
-  /**
    * The top row of a button: left corner, edge, right corner.
    */
   static final int BUTTON_TOP_LEFT = 0x93;

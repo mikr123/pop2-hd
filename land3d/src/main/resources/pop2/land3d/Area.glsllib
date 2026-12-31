@@ -1,0 +1,10 @@
+uniform vec4 m_Area;
+
+// Leaves out what is not in the cells shown (left, top, right, bottom). What lies below the water counts where the eye
+// meets the water.
+void keepToArea(vec3 place) {
+  vec2 seen = place.xz + max(-place.y, 0.0) * vec2(1.2247);
+  if (any(lessThan(seen, m_Area.xy - 0.001)) || any(greaterThan(seen, m_Area.zw + 0.001))) {
+    discard;
+  }
+}

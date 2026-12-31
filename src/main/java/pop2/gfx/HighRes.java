@@ -61,8 +61,16 @@ public final class HighRes {
    */
   public Picture register(Picture picture, String name) {
     if (picture != null) {
-      entries.put(picture, new Entry(name, null));
+      entries.put(picture, new Entry(name, null, false));
     }
+    return picture;
+  }
+
+  /**
+   * The picture is shown as the one in this file, which need not look like the original.
+   */
+  public Picture registerReplacement(Picture picture, Path file) {
+    entries.put(picture, new Entry(file.toAbsolutePath().toString(), null, true));
     return picture;
   }
 
@@ -71,7 +79,7 @@ public final class HighRes {
    */
   public Picture registerComposite(Picture picture, BiFunction<Integer, Integer, int[]> make) {
     if (picture != null) {
-      entries.put(picture, new Entry(null, make));
+      entries.put(picture, new Entry(null, make, false));
     }
     return picture;
   }
@@ -94,7 +102,8 @@ public final class HighRes {
       final int height = image.getHeight();
       final int[] pixels = image.getRGB(0, 0, width, height, null, 0, width);
       final Picture picture = new Picture(width, height, pixels);
-      if (isLikeOriginal(picture, original)) { // (else spoilt by the upscaler: the original stays)
+      if (entry.isReplacement()
+          || isLikeOriginal(picture, original)) { // (else spoilt by the upscaler: the original stays)
         entry.setHiRes(picture);
       }
     } catch (IOException | RuntimeException failure) {
@@ -217,7 +226,7 @@ public final class HighRes {
           hiWidth = factor * original.getWidth();
           hiHeight = factor * original.getHeight();
         }
-        hiPixels = applyMask(hiPixels, hiWidth, hiHeight, original);
+        hiPixels = entry.isReplacement() ? hiPixels : applyMask(hiPixels, hiWidth, hiHeight, original);
         pixels =
             hiWidth == width && hiHeight == height
                 ? hiPixels
@@ -259,7 +268,8 @@ public final class HighRes {
     for (int row = 0; row < height; row++) {
       System.arraycopy(hiRes.getPixels(), row * hiRes.getWidth(), cropped, row * width, width);
     }
-    entry.setTexture(new Picture(width, height, applyMask(cropped, width, height, original)));
+    entry.setTexture(
+        new Picture(width, height, entry.isReplacement() ? cropped : applyMask(cropped, width, height, original)));
     return entry.getTexture();
   }
 
@@ -326,15 +336,17 @@ public final class HighRes {
 
     private final String name;
     private final BiFunction<Integer, Integer, int[]> make;
+    private final boolean replacement;
     private final Map<Long, int[]> sizes = new HashMap<>();
     private boolean loaded;
     private Picture hiRes;
     private boolean textureMade;
     private Picture texture;
 
-    Entry(String name, BiFunction<Integer, Integer, int[]> make) {
+    Entry(String name, BiFunction<Integer, Integer, int[]> make, boolean replacement) {
       this.name = name;
       this.make = make;
+      this.replacement = replacement;
     }
 
     private String getName() {
@@ -343,6 +355,10 @@ public final class HighRes {
 
     private BiFunction<Integer, Integer, int[]> getMake() {
       return make;
+    }
+
+    private boolean isReplacement() {
+      return replacement;
     }
 
     private Map<Long, int[]> getSizes() {

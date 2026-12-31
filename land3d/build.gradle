@@ -1,0 +1,21 @@
+// The land in 3D (LAND IN 3D) with jMonkeyEngine. The game finds it as a pop2.gfx.LandEngine and runs without it too.
+plugins { id 'java' }
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
+}
+
+repositories { mavenCentral() }
+
+def jmeVersion = '3.10.0-stable'
+
+dependencies {
+    compileOnly project(':') // (the game brings its own classes)
+    implementation "org.jmonkeyengine:jme3-core:$jmeVersion"
+    runtimeOnly "org.jmonkeyengine:jme3-desktop:$jmeVersion"
+    runtimeOnly("org.jmonkeyengine:jme3-lwjgl3:$jmeVersion") {
+        exclude group: 'org.lwjgl', module: 'lwjgl-openal' // (the game plays its sounds itself)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

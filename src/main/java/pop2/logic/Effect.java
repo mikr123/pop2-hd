@@ -42,7 +42,7 @@ public final class Effect extends GameObject {
   /**
    * How far it moves in a tick, in 1/256 of a cell.
    */
-  int getSignedVelocityX() {
+  public int getSignedVelocityX() {
     return Bits.signed16(velocityX);
   }
 
@@ -54,7 +54,7 @@ public final class Effect extends GameObject {
     return velocityY;
   }
 
-  int getSignedVelocityY() {
+  public int getSignedVelocityY() {
     return Bits.signed16(velocityY);
   }
 
@@ -142,6 +142,33 @@ public final class Effect extends GameObject {
    */
   public int getImpactAnimation() {
     return getDetail(EffectDetail.Storm.class).getImpact();
+  }
+
+  /**
+   * A number that changes with every stroke of lightning from it, or 0 while there is none. The timer does not tell for
+   * a bolt: it still has the value of the effect that was in its place before.
+   */
+  public int getStroke() {
+    return detail instanceof EffectDetail.Bolt bolt ? bolt.getShape() + 1 : timer;
+  }
+
+  /**
+   * Which part of the map it blows over if it is a wind that is still blowing, else null.
+   */
+  public WindFront getWindFront() {
+    if (type != ProcessType.WIND || getOwner() == 0) {
+      return null;
+    }
+    final Direction direction = getDetail(EffectDetail.Wind.class).direction();
+    // (the line of cells it begins in is the last one it pushes to the left, but is left out on its way up)
+    final int start =
+        switch (direction) {
+          case UP -> -getCellY();
+          case RIGHT -> getCellX();
+          case DOWN -> getCellY();
+          case LEFT -> -(getCellX() + 1);
+        };
+    return new WindFront(direction.getDx(), direction.getDy(), start);
   }
 
   /**

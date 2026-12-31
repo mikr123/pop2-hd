@@ -175,7 +175,8 @@ final class DeityPage {
         Ui.Values.NONE.withFields(experience).withInputs(focus, name, code == null ? deity.getNameCode() : code));
     for (int element = 0; element < 6; element++) {
       final ScreenPoint position = Ui.getElementPosition(element);
-      picture.blit(
+      ui.drawPicture(
+          picture,
           ui.getElementPicture(element, deity.getExperience(element)),
           requester.getLeft() + position.x(),
           requester.getTop() + position.y());
